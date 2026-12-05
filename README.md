@@ -24,7 +24,26 @@ Instale o JDK 17 ou superior e o Maven 3.9 ou superior.
 mvn -B test
 ```
 
-O workflow `.github/workflows/ci.yml` executa o mesmo comando nos pushes e nas Pull Requests.
+O workflow `.github/workflows/ci.yml` executa os testes e empacota os dois JARs nos pushes e nas Pull Requests.
+
+## API REST local de demonstração
+
+```bash
+mvn -B package
+java -jar target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
+```
+
+Em outro terminal:
+
+```bash
+curl 'http://127.0.0.1:8080/api/demo/indicadores?data=2026-01-07'
+```
+
+A API Spring Boot usa a política de SLA do domínio e retorna só contagens
+de três chamados fictícios. O parâmetro `data` é opcional e o calendário
+de demonstração é fixo. Não use dados reais nem exponha a API na internet.
+O JAR sem o sufixo `-demo` continua sendo a biblioteca Java.
+Confira o [contrato e os critérios de aceitação](docs/specs/001-indicadores-rest.md).
 
 ## Exemplo de uso
 
@@ -82,7 +101,7 @@ A política é imutável e pode ser personalizada com `comFeriado`, `semFeriado`
 
 ## Limitações e próximos passos
 
-Esta implementação utiliza armazenamento **em memória**, sem banco de dados ou API HTTP. Reiniciar o processo elimina os chamados; o CSV serve como relatório, não como mecanismo de restauração. O parser valida o formato do CSV, mas não reconstrói objetos de domínio automaticamente. Não armazene informações sensíveis nas notas de exemplo.
+Esta implementação utiliza armazenamento **em memória**, sem banco de dados. A API HTTP abaixo lê apenas dados fictícios e não abre nem altera chamados. Reiniciar o processo elimina os chamados; o CSV serve como relatório, não como mecanismo de restauração. O parser valida o formato do CSV, mas não reconstrói objetos de domínio automaticamente. Não armazene informações sensíveis nas notas de exemplo.
 
 O objetivo da expansão é adicionar funcionalidades e testes úteis, sem inflar o código artificialmente. As alterações devem ser revisadas por PR, sem merge automático na `main`.
 
