@@ -28,7 +28,7 @@ fi
 
 url="http://$publicada/api/demo/indicadores"
 padrao=$(curl --noproxy '*' --silent --show-error --fail --max-time 5 \
-  --retry 20 --retry-delay 1 --retry-connrefused "$url")
+  --retry 20 --retry-delay 1 --retry-max-time 40 --retry-all-errors "$url")
 seguinte=$(curl --noproxy '*' --silent --show-error --fail --max-time 5 "$url?data=2026-01-07")
 invalida=$(curl --noproxy '*' --silent --show-error --max-time 5 --output /dev/null \
   --write-out '%{http_code}' "$url?data=2026-02-31")
