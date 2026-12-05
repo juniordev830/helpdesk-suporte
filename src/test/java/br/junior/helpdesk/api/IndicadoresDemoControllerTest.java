@@ -1,0 +1,68 @@
+package br.junior.helpdesk.api;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+@SpringBootTest(classes = HelpdeskDemoApplication.class)
+class IndicadoresDemoControllerTest {
+    private static final String ENDPOINT = "/api/demo/indicadores";
+    @Autowired WebApplicationContext context;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void iniciarMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
+
+    @Test
+    void publicaSomenteIndicadoresDaAmostra() throws Exception {
+        mvc.perform(get(ENDPOINT))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.dataReferencia").value("2026-01-06"))
+                .andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.abertos").value(1))
+                .andExpect(jsonPath("$.emAtendimento").value(1))
+                .andExpect(jsonPath("$.resolvidos").value(1))
+                .andExpect(jsonPath("$.vencidos").value(1))
+                .andExpect(jsonPath("$.porPrioridade.CRITICA").value(1))
+                .andExpect(jsonPath("$.porPrioridade.BAIXA").value(0))
+                .andExpect(jsonPath("$.porResponsavel").doesNotExist())
+                .andExpect(jsonPath("$.chamados").doesNotExist());
+    }
+
+    @Test
+    void recalculaVencimentoParaADataSolicitada() throws Exception {
+        mvc.perform(get(ENDPOINT).param("data", "2026-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dataReferencia").value("2026-01-07"))
+                .andExpect(jsonPath("$.vencidos").value(2));
+        mvc.perform(get(ENDPOINT).param("data", "2026-02-10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vencidos").value(2));
+    }
+
+    @Test
+    void rejeitaDataVaziaOuInvalida() throws Exception {
+        for (String valor : new String[] {"", "2026-02-30", "07/01/2026"}) {
+            mvc.perform(get(ENDPOINT).param("data", valor)).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void naoAceitaMudancaPorHttp() throws Exception {
+        mvc.perform(post(ENDPOINT)).andExpect(status().isMethodNotAllowed());
+    }
+}

@@ -1,0 +1,61 @@
+package br.junior.helpdesk.api;
+
+import br.junior.helpdesk.CentralAtendimento;
+import br.junior.helpdesk.Chamado;
+import br.junior.helpdesk.PoliticaSla;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/demo/indicadores")
+public class IndicadoresDemoController {
+    private static final LocalDate DATA_PADRAO = LocalDate.of(2026, 1, 6);
+    private final CentralAtendimento central = criarAmostra();
+
+    @GetMapping
+    public Indicadores consultar(@RequestParam(name = "data", required = false) String data) {
+        var referencia = data == null ? DATA_PADRAO : lerData(data);
+        var metricas = central.metricas(referencia);
+        return new Indicadores(referencia, metricas.total(), metricas.abertos(), metricas.emAtendimento(),
+                metricas.resolvidos(), metricas.vencidos(), metricas.porPrioridade());
+    }
+
+    private static LocalDate lerData(String valor) {
+        if (!valor.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use uma data no formato AAAA-MM-DD.");
+        }
+        try {
+            return LocalDate.parse(valor);
+        } catch (DateTimeParseException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use uma data válida.", error);
+        }
+    }
+
+    private static CentralAtendimento criarAmostra() {
+        var clock = Clock.fixed(Instant.parse("2026-01-05T12:00:00Z"), ZoneOffset.UTC);
+        var central = new CentralAtendimento(clock, PoliticaSla.padrao());
+        central.abrir("Conexão de teste indisponível", Chamado.Prioridade.CRITICA,
+                "Simulação", "Rede", "Demonstração");
+        var atendimento = central.abrir("Acesso de teste", Chamado.Prioridade.ALTA,
+                "Simulação", "Acesso", "Demonstração");
+        central.atribuir(atendimento.chamado().id(), "Operador de teste", "Demonstração");
+        var resolvido = central.abrir("Relatório de teste", Chamado.Prioridade.MEDIA,
+                "Simulação", "Relatórios", "Demonstração");
+        central.atribuir(resolvido.chamado().id(), "Operador de teste", "Demonstração");
+        central.resolver(resolvido.chamado().id(), "Demonstração");
+        return central;
+    }
+
+    public record Indicadores(LocalDate dataReferencia, int total, int abertos, int emAtendimento,
+            int resolvidos, int vencidos, Map<Chamado.Prioridade, Long> porPrioridade) {}
+}
