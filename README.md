@@ -71,6 +71,27 @@ Este fluxo é local. O build do front-end pode ser hospedado como arquivos
 estáticos, mas uma implantação precisaria encaminhar a API na mesma origem.
 Nenhum ambiente público está configurado neste projeto.
 
+## API em contêiner de demonstração
+
+Com Java 17, Maven e Docker, compile e construa a imagem local:
+
+```sh
+mvn -B clean package
+docker build --network none -t helpdesk-demo:local .
+docker run --rm --read-only --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8080:8080 helpdesk-demo:local
+```
+
+Consulte `http://127.0.0.1:8080/api/demo/indicadores`. Use a publicação
+de porta em loopback mostrada acima; a API é fictícia e não tem autenticação.
+O contêiner executa somente a API, sem o painel Angular. A versão sem
+contêiner mantém o endereço local padrão.
+
+O GitHub Actions constrói e inicia a imagem num runner descartável,
+verifica a API e remove o contêiner de teste. Não envia a imagem a um
+registro nem implanta um serviço público. Para repetir essa verificação
+com Docker, Bash, curl e Python 3, execute
+`bash scripts/testar-container-demo.sh` após compilar o JAR.
+
 ## Exemplo de uso
 
 ```java
