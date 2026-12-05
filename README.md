@@ -45,6 +45,32 @@ de demonstração é fixo. Não use dados reais nem exponha a API na internet.
 O JAR sem o sufixo `-demo` continua sendo a biblioteca Java.
 Confira o [contrato e os critérios de aceitação](docs/specs/001-indicadores-rest.md).
 
+## Painel Angular de demonstração
+
+O painel local consome a API acima e mostra os indicadores da amostra
+fictícia por data. Não precisa de banco de dados, conta ou dados de clientes.
+
+1. Compile o Java com `mvn -B package` e inicie o JAR de demonstração
+   conforme a seção anterior.
+2. Com Node.js 22.22.3 ou posterior da série 22 e npm, execute:
+
+   ```sh
+   cd painel
+   npm ci
+   npm start
+   ```
+
+Abra `http://127.0.0.1:4200`. O servidor Angular encaminha somente a rota de
+indicadores para o Spring em `127.0.0.1:8080`, sem precisar abrir CORS.
+Para compilar o painel, use `npm run build`. Para rodar os testes de
+navegador, feche os servidores de demonstração, execute
+`npm exec -- playwright install chromium` e depois `npm run test:e2e` em
+`painel/`; os testes iniciam o JAR já compilado e o Angular.
+
+Este fluxo é local. O build do front-end pode ser hospedado como arquivos
+estáticos, mas uma implantação precisaria encaminhar a API na mesma origem.
+Nenhum ambiente público está configurado neste projeto.
+
 ## Exemplo de uso
 
 ```java
