@@ -10,6 +10,7 @@ interface Indicadores {
   readonly emAtendimento: number;
   readonly resolvidos: number;
   readonly vencidos: number;
+  readonly porPrioridade: Readonly<Record<'CRITICA' | 'ALTA' | 'MEDIA' | 'BAIXA', number>>;
 }
 
 type Estado =
@@ -49,6 +50,12 @@ type Estado =
             <div><dt>Em atendimento</dt><dd data-testid="atendimento">{{ atual.dados.emAtendimento }}</dd></div>
             <div><dt>Resolvidos</dt><dd data-testid="resolvidos">{{ atual.dados.resolvidos }}</dd></div>
             <div><dt>Vencidos</dt><dd data-testid="vencidos">{{ atual.dados.vencidos }}</dd></div>
+          </dl>
+          <dl aria-label="Chamados por prioridade">
+            <div><dt>Crítica</dt><dd data-testid="prioridade-critica">{{ atual.dados.porPrioridade.CRITICA }}</dd></div>
+            <div><dt>Alta</dt><dd data-testid="prioridade-alta">{{ atual.dados.porPrioridade.ALTA }}</dd></div>
+            <div><dt>Média</dt><dd data-testid="prioridade-media">{{ atual.dados.porPrioridade.MEDIA }}</dd></div>
+            <div><dt>Baixa</dt><dd data-testid="prioridade-baixa">{{ atual.dados.porPrioridade.BAIXA }}</dd></div>
           </dl>
         }
       }

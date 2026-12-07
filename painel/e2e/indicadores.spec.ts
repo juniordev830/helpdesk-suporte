@@ -8,6 +8,9 @@ test('consulta a amostra do Spring pelo proxy e atualiza a data de referência',
   for (const id of ['abertos', 'atendimento', 'resolvidos', 'vencidos']) {
     await expect(page.getByTestId(id)).toHaveText('1');
   }
+  for (const [id, total] of Object.entries({ critica: '1', alta: '1', media: '1', baixa: '0' })) {
+    await expect(page.getByTestId('prioridade-' + id)).toHaveText(total);
+  }
   await page.getByLabel('Data de referência').fill('2026-01-07');
   const resposta = page.waitForResponse((r) =>
     r.url().endsWith('/api/demo/indicadores?data=2026-01-07') && r.ok());
@@ -38,6 +41,7 @@ test('limpa resultados anteriores em caso de falha e permite uma nova consulta',
   await consultar.click();
   await expect(page.getByRole('alert')).toContainText('Não foi possível consultar');
   await expect(page.getByTestId('total')).toHaveCount(0);
+  await expect(page.getByTestId('prioridade-critica')).toHaveCount(0);
   await consultar.click();
   await expect(page.getByTestId('vencidos')).toHaveText('2');
   await expect(page.getByRole('alert')).toHaveCount(0);
