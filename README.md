@@ -4,6 +4,8 @@
 
 Núcleo de gestão de chamados de TI em **Java 17**, com prioridades, prazos, responsáveis, auditoria, indicadores e relatórios. A expansão mantém a API original `HelpdeskService` e `Chamado` e adiciona uma camada operacional independente.
 
+A consulta Java `filaAtendimento(hoje)` lista chamados pendentes, começando pelos vencidos e ordenando então por prioridade, prazo e ID. Não altera os chamados nem a ordem da pesquisa geral.
+
 ## Funcionalidades
 
 - Abertura, atribuição e resolução de chamados com validação de entradas.

@@ -288,6 +288,19 @@ public final class CentralAtendimento {
         return new Pagina(encontrados.subList((int) inicio, fim), pagina, tamanho, encontrados.size());
     }
 
+    /** Retorna uma fila de triagem somente para consulta. */
+    public synchronized List<Detalhe> filaAtendimento(LocalDate hoje) {
+        Objects.requireNonNull(hoje, "Data obrigatória");
+        return service.listar().stream()
+                .filter(c -> c.status() != Chamado.Status.RESOLVIDO)
+                .sorted(Comparator.comparing((Chamado c) -> !c.vencido(hoje))
+                        .thenComparing(Comparator.comparing(Chamado::prioridade).reversed())
+                        .thenComparing(Chamado::prazo)
+                        .thenComparingInt(Chamado::id))
+                .map(this::detalhe)
+                .toList();
+    }
+
     public synchronized List<Detalhe> proximosVencimentos(LocalDate hoje, int dias) {
         Objects.requireNonNull(hoje);
         if (dias < 0 || dias > 365) throw new IllegalArgumentException("Janela inválida");

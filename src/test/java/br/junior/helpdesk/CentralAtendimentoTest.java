@@ -203,6 +203,36 @@ class CentralAtendimentoTest {
     }
 
     @Test
+    void filaDeTriagemPriorizaAtrasoSemAlterarChamados() {
+        var sla = PoliticaSla.padrao()
+                .comPrazo(Chamado.Prioridade.BAIXA, 0)
+                .comPrazo(Chamado.Prioridade.ALTA, 0)
+                .comPrazo(Chamado.Prioridade.MEDIA, 1)
+                .comPrazo(Chamado.Prioridade.CRITICA, 3);
+        central = new CentralAtendimento(Clock.fixed(INSTANTE, ZoneOffset.UTC), sla);
+        abrir("Crítico", Chamado.Prioridade.CRITICA);
+        abrir("Baixo", Chamado.Prioridade.BAIXA);
+        abrir("Alto", Chamado.Prioridade.ALTA);
+        abrir("Outro baixo", Chamado.Prioridade.BAIXA);
+        abrir("Médio", Chamado.Prioridade.MEDIA);
+        int encerrado = abrir("Encerrado", Chamado.Prioridade.ALTA).chamado().id();
+        central.atribuir(encerrado, "Ana", "Gestor");
+        central.resolver(encerrado, "Ana");
+        central.atribuir(3, "Ana", "Gestor");
+
+        var segunda = LocalDate.of(2026, 11, 9);
+        var fila = central.filaAtendimento(segunda);
+        assertEquals(List.of(3, 2, 4, 1, 5), fila.stream().map(d -> d.chamado().id()).toList());
+        assertEquals(Chamado.Status.EM_ATENDIMENTO, fila.get(0).chamado().status());
+        assertThrows(UnsupportedOperationException.class, fila::clear);
+        central.resolver(3, "Ana");
+        assertEquals(5, fila.size());
+        assertEquals(Chamado.Status.EM_ATENDIMENTO, fila.get(0).chamado().status());
+        assertEquals(List.of(2, 4, 1, 5),
+                central.filaAtendimento(segunda).stream().map(d -> d.chamado().id()).toList());
+    }
+
+    @Test
     void proximosVencimentosNaoIncluemPassadosNemResolvidos() {
         abrir("Crítica", Chamado.Prioridade.CRITICA);
         abrir("Alta", Chamado.Prioridade.ALTA);
