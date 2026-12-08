@@ -22,3 +22,12 @@ com `data`. Um chamado com prazo na data de referência ainda não venceu.
 A ausência da opção preserva a lista completa e sua ordem. Se não houver
 resultado, responde 200 com lista vazia; valor vazio ou diferente dos dois
 literais responde 400. Sem campos adicionais nem mutação.
+
+## Filtro por status pendente
+
+`GET /api/demo/triagem?status=ABERTO|EM_ATENDIMENTO` filtra pelo estado
+atual exato. Ausência preserva a fila e a ordem vigentes. O filtro
+combina com `data` e `vencido`; nenhuma correspondência retorna 200
+com lista vazia. Estado resolvido, vazio ou não reconhecido retorna
+400, pois a fila só oferece estados pendentes. Não muda campos,
+indicadores nem o estado dos chamados.

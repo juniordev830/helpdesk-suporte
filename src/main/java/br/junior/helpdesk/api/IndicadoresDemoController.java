@@ -34,14 +34,17 @@ public class IndicadoresDemoController {
     @GetMapping("/triagem")
     public Triagem consultarTriagem(
             @RequestParam(name = "data", required = false) String data,
-            @RequestParam(name = "vencido", required = false) String vencido) {
+            @RequestParam(name = "vencido", required = false) String vencido,
+            @RequestParam(name = "status", required = false) String status) {
         var referencia = data == null ? DATA_PADRAO : lerData(data);
         var filtroVencido = lerVencido(vencido);
+        var filtroStatus = lerStatusPendente(status);
         var chamados = central.filaAtendimento(referencia).stream()
                 .map(CentralAtendimento.Detalhe::chamado)
                 .map(chamado -> new ItemTriagem(chamado.id(), chamado.status(), chamado.prioridade(),
                         chamado.prazo(), chamado.vencido(referencia)))
                 .filter(item -> filtroVencido == null || item.vencido() == filtroVencido)
+                .filter(item -> filtroStatus == null || item.status() == filtroStatus)
                 .toList();
         return new Triagem(referencia, chamados);
     }
@@ -52,6 +55,16 @@ public class IndicadoresDemoController {
             case "true" -> true;
             case "false" -> false;
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use vencido=true ou vencido=false.");
+        };
+    }
+
+    private static Chamado.Status lerStatusPendente(String valor) {
+        if (valor == null) return null;
+        return switch (valor) {
+            case "ABERTO" -> Chamado.Status.ABERTO;
+            case "EM_ATENDIMENTO" -> Chamado.Status.EM_ATENDIMENTO;
+            default -> throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Use status=ABERTO ou status=EM_ATENDIMENTO.");
         };
     }
 
