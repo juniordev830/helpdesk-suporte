@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,17 +18,28 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/demo/indicadores")
+@RequestMapping("/api/demo")
 public class IndicadoresDemoController {
     private static final LocalDate DATA_PADRAO = LocalDate.of(2026, 1, 6);
     private final CentralAtendimento central = criarAmostra();
 
-    @GetMapping
+    @GetMapping("/indicadores")
     public Indicadores consultar(@RequestParam(name = "data", required = false) String data) {
         var referencia = data == null ? DATA_PADRAO : lerData(data);
         var metricas = central.metricas(referencia);
         return new Indicadores(referencia, metricas.total(), metricas.abertos(), metricas.emAtendimento(),
                 metricas.resolvidos(), metricas.vencidos(), metricas.porPrioridade());
+    }
+
+    @GetMapping("/triagem")
+    public Triagem consultarTriagem(@RequestParam(name = "data", required = false) String data) {
+        var referencia = data == null ? DATA_PADRAO : lerData(data);
+        var chamados = central.filaAtendimento(referencia).stream()
+                .map(CentralAtendimento.Detalhe::chamado)
+                .map(chamado -> new ItemTriagem(chamado.id(), chamado.status(), chamado.prioridade(),
+                        chamado.prazo(), chamado.vencido(referencia)))
+                .toList();
+        return new Triagem(referencia, chamados);
     }
 
     private static LocalDate lerData(String valor) {
@@ -55,6 +67,11 @@ public class IndicadoresDemoController {
         central.resolver(resolvido.chamado().id(), "Demonstração");
         return central;
     }
+
+    public record ItemTriagem(int id, Chamado.Status status, Chamado.Prioridade prioridade,
+            LocalDate prazo, boolean vencido) {}
+
+    public record Triagem(LocalDate dataReferencia, List<ItemTriagem> chamados) {}
 
     public record Indicadores(LocalDate dataReferencia, int total, int abertos, int emAtendimento,
             int resolvidos, int vencidos, Map<Chamado.Prioridade, Long> porPrioridade) {}

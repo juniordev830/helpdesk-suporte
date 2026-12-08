@@ -62,6 +62,30 @@ class IndicadoresDemoControllerTest {
     }
 
     @Test
+    void triagemRetornaSomenteCamposDaDemonstracaoEmOrdem() throws Exception {
+        mvc.perform(get("/api/demo/triagem"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"dataReferencia":"2026-01-06","chamados":[
+                          {"id":1,"status":"ABERTO","prioridade":"CRITICA","prazo":"2026-01-05","vencido":true},
+                          {"id":2,"status":"EM_ATENDIMENTO","prioridade":"ALTA","prazo":"2026-01-06","vencido":false}
+                        ]}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void triagemRespeitaDataEPermaneceSomenteLeitura() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("data", "2026-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dataReferencia").value("2026-01-07"))
+                .andExpect(jsonPath("$.chamados[1].vencido").value(true));
+        mvc.perform(get(endpoint).param("data", "2026-02-30"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(endpoint)).andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
     void naoAceitaMudancaPorHttp() throws Exception {
         mvc.perform(post(ENDPOINT)).andExpect(status().isMethodNotAllowed());
     }
