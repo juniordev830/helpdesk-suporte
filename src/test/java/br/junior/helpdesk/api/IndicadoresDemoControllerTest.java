@@ -118,6 +118,29 @@ class IndicadoresDemoControllerTest {
     }
 
     @Test
+    void filtraStatusDaTriagemComDataEVencimento() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("status", "ABERTO"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"dataReferencia":"2026-01-06","chamados":[
+                          {"id":1,"status":"ABERTO","prioridade":"CRITICA","prazo":"2026-01-05","vencido":true}
+                        ]}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+        mvc.perform(get(endpoint).param("status", "EM_ATENDIMENTO").param("vencido", "true")
+                        .param("data", "2026-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(1))
+                .andExpect(jsonPath("$.chamados[0].id").value(2));
+        mvc.perform(get(endpoint).param("status", "EM_ATENDIMENTO").param("vencido", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados").isEmpty());
+        for (String valor : new String[] {"", "aberto", "RESOLVIDO", "imprevisto"}) {
+            mvc.perform(get(endpoint).param("status", valor)).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void naoAceitaMudancaPorHttp() throws Exception {
         mvc.perform(post(ENDPOINT)).andExpect(status().isMethodNotAllowed());
     }

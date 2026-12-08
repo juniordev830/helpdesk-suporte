@@ -52,7 +52,9 @@ A fila fictícia também pode ser consultada com
 A rota lista somente os chamados pendentes, na ordem de triagem, sem títulos,
 nomes, notas ou histórico. Use `vencido=true` para consultar só os vencidos
 ou `vencido=false` para os não vencidos; chamados com prazo na data de
-referência ainda não estão vencidos. Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
+referência ainda não estão vencidos. Combine com `status=ABERTO` ou
+`status=EM_ATENDIMENTO` para consultar apenas um dos estados da fila.
+Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
 
 ## Painel Angular de demonstração
 
