@@ -41,11 +41,16 @@ Em outro terminal:
 curl 'http://127.0.0.1:8080/api/demo/indicadores?data=2026-01-07'
 ```
 
-A API Spring Boot usa a política de SLA do domínio e retorna só contagens
+A rota de indicadores usa a política de SLA do domínio e retorna só contagens
 de três chamados fictícios. O parâmetro `data` é opcional e o calendário
 de demonstração é fixo. Não use dados reais nem exponha a API na internet.
 O JAR sem o sufixo `-demo` continua sendo a biblioteca Java.
 Confira o [contrato e os critérios de aceitação](docs/specs/001-indicadores-rest.md).
+
+A fila fictícia também pode ser consultada com
+`curl 'http://127.0.0.1:8080/api/demo/triagem?data=2026-01-07'`.
+A rota lista somente os chamados pendentes, na ordem de triagem, sem títulos,
+nomes, notas ou histórico. Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
 
 ## Painel Angular de demonstração
 
