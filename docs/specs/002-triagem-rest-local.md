@@ -13,3 +13,12 @@ pelo domínio, sem acessar conteúdo de chamados ou mudar seu estado.
   Datas inválidas retornam 400; POST não é aceito.
 - Continua sendo uma amostra de demonstração em loopback, sem dados reais.
   O contrato de indicadores, painel e artefatos de build não mudam.
+
+## Filtro por vencimento
+
+`GET /api/demo/triagem?vencido=true|false` aceita apenas `true` (pendentes
+vencidos) ou `false` (pendentes não vencidos), inclusive quando combinado
+com `data`. Um chamado com prazo na data de referência ainda não venceu.
+A ausência da opção preserva a lista completa e sua ordem. Se não houver
+resultado, responde 200 com lista vazia; valor vazio ou diferente dos dois
+literais responde 400. Sem campos adicionais nem mutação.

@@ -86,6 +86,38 @@ class IndicadoresDemoControllerTest {
     }
 
     @Test
+    void filtraTriagemPorVencimentoSemMudarOrdemOuFormato() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("vencido", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"dataReferencia":"2026-01-06","chamados":[
+                          {"id":1,"status":"ABERTO","prioridade":"CRITICA","prazo":"2026-01-05","vencido":true}
+                        ]}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+        mvc.perform(get(endpoint).param("vencido", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(1))
+                .andExpect(jsonPath("$.chamados[0].id").value(2))
+                .andExpect(jsonPath("$.chamados[0].vencido").value(false));
+        mvc.perform(get(endpoint).param("vencido", "true").param("data", "2026-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados[0].id").value(1))
+                .andExpect(jsonPath("$.chamados[1].id").value(2));
+        mvc.perform(get(endpoint).param("vencido", "false").param("data", "2026-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados").isEmpty());
+    }
+
+    @Test
+    void rejeitaOpcoesDeVencimentoInvalidas() throws Exception {
+        for (String valor : new String[] {"", "1", "TRUE", "sim"}) {
+            mvc.perform(get("/api/demo/triagem").param("vencido", valor))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void naoAceitaMudancaPorHttp() throws Exception {
         mvc.perform(post(ENDPOINT)).andExpect(status().isMethodNotAllowed());
     }

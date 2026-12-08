@@ -50,7 +50,9 @@ Confira o [contrato e os critérios de aceitação](docs/specs/001-indicadores-r
 A fila fictícia também pode ser consultada com
 `curl 'http://127.0.0.1:8080/api/demo/triagem?data=2026-01-07'`.
 A rota lista somente os chamados pendentes, na ordem de triagem, sem títulos,
-nomes, notas ou histórico. Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
+nomes, notas ou histórico. Use `vencido=true` para consultar só os vencidos
+ou `vencido=false` para os não vencidos; chamados com prazo na data de
+referência ainda não estão vencidos. Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
 
 ## Painel Angular de demonstração
 
