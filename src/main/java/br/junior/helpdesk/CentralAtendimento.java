@@ -124,11 +124,11 @@ public final class CentralAtendimento {
         }
 
         public long totalPaginas() {
-            return (total + tamanho - 1) / tamanho;
+            return total == 0 ? 0 : 1 + (total - 1) / tamanho;
         }
 
         public boolean temProxima() {
-            return (long) (pagina + 1) * tamanho < total;
+            return (long) pagina + 1 < totalPaginas();
         }
     }
 

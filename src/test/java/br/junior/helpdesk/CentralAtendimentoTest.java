@@ -193,6 +193,23 @@ class CentralAtendimentoTest {
     }
 
     @Test
+    void paginaMuitoDistanteNaoIndicaProximaPagina() {
+        abrir("Chamado registrado", Chamado.Prioridade.MEDIA);
+        var pagina = central.pesquisar(CentralAtendimento.Filtro.todos(), Integer.MAX_VALUE, 200);
+
+        assertTrue(pagina.itens().isEmpty());
+        assertEquals(1, pagina.totalPaginas());
+        assertFalse(pagina.temProxima());
+    }
+
+    @Test
+    void totalDePaginasArredondaSemEstourarOLimiteLong() {
+        var pagina = new CentralAtendimento.Pagina(List.of(), 0, 200, Long.MAX_VALUE);
+        assertEquals(Long.MAX_VALUE / 200 + 1, pagina.totalPaginas());
+        assertTrue(pagina.temProxima());
+    }
+
+    @Test
     void rejeitaPaginacaoInvalida() {
         assertThrows(IllegalArgumentException.class,
                 () -> central.pesquisar(CentralAtendimento.Filtro.todos(), -1, 10));
