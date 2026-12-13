@@ -54,6 +54,10 @@ nomes, notas ou histórico. Use `vencido=true` para consultar só os vencidos
 ou `vencido=false` para os não vencidos; chamados com prazo na data de
 referência ainda não estão vencidos. Combine com `status=ABERTO` ou
 `status=EM_ATENDIMENTO` para consultar apenas um dos estados da fila.
+Para ver somente os chamados com vencimento num dia específico, use
+`prazo=AAAA-MM-DD`; por exemplo, `/api/demo/triagem?prazo=2026-01-06`.
+O prazo filtrado não altera a data de referência usada para decidir se um
+chamado está vencido. É possível combinar `prazo` com os demais filtros.
 Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
 
 ## Painel Angular de demonstração

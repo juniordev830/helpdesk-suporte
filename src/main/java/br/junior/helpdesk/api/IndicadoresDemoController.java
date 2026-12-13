@@ -35,16 +35,19 @@ public class IndicadoresDemoController {
     public Triagem consultarTriagem(
             @RequestParam(name = "data", required = false) String data,
             @RequestParam(name = "vencido", required = false) String vencido,
-            @RequestParam(name = "status", required = false) String status) {
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "prazo", required = false) String prazo) {
         var referencia = data == null ? DATA_PADRAO : lerData(data);
         var filtroVencido = lerVencido(vencido);
         var filtroStatus = lerStatusPendente(status);
+        var filtroPrazo = prazo == null ? null : lerData(prazo);
         var chamados = central.filaAtendimento(referencia).stream()
                 .map(CentralAtendimento.Detalhe::chamado)
                 .map(chamado -> new ItemTriagem(chamado.id(), chamado.status(), chamado.prioridade(),
                         chamado.prazo(), chamado.vencido(referencia)))
                 .filter(item -> filtroVencido == null || item.vencido() == filtroVencido)
                 .filter(item -> filtroStatus == null || item.status() == filtroStatus)
+                .filter(item -> filtroPrazo == null || item.prazo().equals(filtroPrazo))
                 .toList();
         return new Triagem(referencia, chamados);
     }

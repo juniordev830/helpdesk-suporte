@@ -141,6 +141,30 @@ class IndicadoresDemoControllerTest {
     }
 
     @Test
+    void filtraPrazoExatoNaTriagemSemMudarADataDeReferencia() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("prazo", "2026-01-06"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"dataReferencia":"2026-01-06","chamados":[
+                          {"id":2,"status":"EM_ATENDIMENTO","prioridade":"ALTA","prazo":"2026-01-06","vencido":false}
+                        ]}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+        mvc.perform(get(endpoint).param("prazo", "2026-01-06").param("data", "2026-01-07")
+                        .param("status", "EM_ATENDIMENTO").param("vencido", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dataReferencia").value("2026-01-07"))
+                .andExpect(jsonPath("$.chamados.length()").value(1))
+                .andExpect(jsonPath("$.chamados[0].id").value(2));
+        mvc.perform(get(endpoint).param("prazo", "2026-01-08"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados").isEmpty());
+        for (String valor : new String[] {"", "2026-02-30", "06/01/2026"}) {
+            mvc.perform(get(endpoint).param("prazo", valor)).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void naoAceitaMudancaPorHttp() throws Exception {
         mvc.perform(post(ENDPOINT)).andExpect(status().isMethodNotAllowed());
     }
