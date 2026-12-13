@@ -31,3 +31,10 @@ combina com `data` e `vencido`; nenhuma correspondência retorna 200
 com lista vazia. Estado resolvido, vazio ou não reconhecido retorna
 400, pois a fila só oferece estados pendentes. Não muda campos,
 indicadores nem o estado dos chamados.
+## Filtro por data de prazo
+
+`GET /api/demo/triagem?prazo=AAAA-MM-DD` retorna apenas chamados pendentes
+cuja data de prazo seja igual à solicitada. O parâmetro não muda a data de
+referência de SLA (`data`), a ordem ou os campos de resposta. Pode ser
+combinado com `data`, `vencido` e `status`. Sem correspondência, retorna
+200 com lista vazia; data vazia, inválida ou fora do formato retorna 400.
