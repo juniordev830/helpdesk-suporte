@@ -38,10 +38,12 @@ public class IndicadoresDemoController {
             @RequestParam(name = "status", required = false) String status,
             @RequestParam(name = "prazo", required = false) String prazo,
             @RequestParam(name = "prazoDe", required = false) String prazoDe,
-            @RequestParam(name = "prazoAte", required = false) String prazoAte) {
+            @RequestParam(name = "prazoAte", required = false) String prazoAte,
+            @RequestParam(name = "prioridade", required = false) String prioridade) {
         var referencia = data == null ? DATA_PADRAO : lerData(data);
         var filtroVencido = lerVencido(vencido);
         var filtroStatus = lerStatusPendente(status);
+        var filtroPrioridade = lerPrioridade(prioridade);
         if (prazo != null && (prazoDe != null || prazoAte != null)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Use prazo ou prazoDe/prazoAte, não ambos.");
@@ -58,11 +60,22 @@ public class IndicadoresDemoController {
                         chamado.prazo(), chamado.vencido(referencia)))
                 .filter(item -> filtroVencido == null || item.vencido() == filtroVencido)
                 .filter(item -> filtroStatus == null || item.status() == filtroStatus)
+                .filter(item -> filtroPrioridade == null || item.prioridade() == filtroPrioridade)
                 .filter(item -> filtroPrazo == null || item.prazo().equals(filtroPrazo))
                 .filter(item -> limiteInferior == null || !item.prazo().isBefore(limiteInferior))
                 .filter(item -> limiteSuperior == null || !item.prazo().isAfter(limiteSuperior))
                 .toList();
         return new Triagem(referencia, chamados);
+    }
+
+    private static Chamado.Prioridade lerPrioridade(String valor) {
+        if (valor == null) return null;
+        try {
+            return Chamado.Prioridade.valueOf(valor);
+        } catch (IllegalArgumentException error) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Use prioridade=BAIXA, MEDIA, ALTA ou CRITICA.");
+        }
     }
 
     private static Boolean lerVencido(String valor) {
