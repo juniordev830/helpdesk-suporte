@@ -38,3 +38,13 @@ cuja data de prazo seja igual à solicitada. O parâmetro não muda a data de
 referência de SLA (`data`), a ordem ou os campos de resposta. Pode ser
 combinado com `data`, `vencido` e `status`. Sem correspondência, retorna
 200 com lista vazia; data vazia, inválida ou fora do formato retorna 400.
+
+## Intervalo de datas de prazo
+
+`GET /api/demo/triagem?prazoDe=AAAA-MM-DD&prazoAte=AAAA-MM-DD` seleciona
+prazos entre as duas datas, inclusive. Ambos os limites são opcionais,
+e cada um pode ser usado sozinho. A ordem e o formato da fila são
+preservados. O intervalo pode ser combinado com `data`, `vencido` e `status`;
+o atraso continua sendo calculado pela data de referência. Sem
+correspondências, a resposta é 200 com lista vazia. Datas inválidas,
+intervalo invertido ou uso de `prazo` junto a qualquer limite retornam 400.

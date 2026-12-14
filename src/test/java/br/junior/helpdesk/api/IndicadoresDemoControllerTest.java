@@ -165,6 +165,49 @@ class IndicadoresDemoControllerTest {
     }
 
     @Test
+    void filtraIntervaloInclusivoSemMudarOrdemOuReferenciaDaTriagem() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("prazoDe", "2026-01-05").param("prazoAte", "2026-01-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(2))
+                .andExpect(jsonPath("$.chamados[0].id").value(1))
+                .andExpect(jsonPath("$.chamados[1].id").value(2));
+        mvc.perform(get(endpoint).param("prazoDe", "2026-01-06").param("prazoAte", "2026-01-06")
+                        .param("data", "2026-01-07").param("status", "EM_ATENDIMENTO").param("vencido", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"dataReferencia":"2026-01-07","chamados":[
+                          {"id":2,"status":"EM_ATENDIMENTO","prioridade":"ALTA","prazo":"2026-01-06","vencido":true}
+                        ]}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+        mvc.perform(get(endpoint).param("prazoDe", "2026-01-06"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(1))
+                .andExpect(jsonPath("$.chamados[0].id").value(2));
+        mvc.perform(get(endpoint).param("prazoAte", "2026-01-05"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(1))
+                .andExpect(jsonPath("$.chamados[0].id").value(1));
+        mvc.perform(get(endpoint).param("prazoDe", "2026-01-07"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados").isEmpty());
+    }
+
+    @Test
+    void rejeitaIntervalosInvalidosOuCombinadosComPrazoExato() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("prazoDe", "2026-01-06").param("prazoAte", "2026-01-05"))
+                .andExpect(status().isBadRequest());
+        for (String parametro : new String[] {"prazoDe", "prazoAte"}) {
+            for (String valor : new String[] {"", "2026-02-30", "06/01/2026"}) {
+                mvc.perform(get(endpoint).param(parametro, valor)).andExpect(status().isBadRequest());
+            }
+            mvc.perform(get(endpoint).param("prazo", "2026-01-06").param(parametro, "2026-01-06"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void naoAceitaMudancaPorHttp() throws Exception {
         mvc.perform(post(ENDPOINT)).andExpect(status().isMethodNotAllowed());
     }
