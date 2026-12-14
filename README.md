@@ -58,6 +58,11 @@ Para ver somente os chamados com vencimento num dia específico, use
 `prazo=AAAA-MM-DD`; por exemplo, `/api/demo/triagem?prazo=2026-01-06`.
 O prazo filtrado não altera a data de referência usada para decidir se um
 chamado está vencido. É possível combinar `prazo` com os demais filtros.
+Para filtrar um intervalo inclusivo de vencimentos, use
+`/api/demo/triagem?prazoDe=2026-01-05&prazoAte=2026-01-06`. É possível
+informar só um limite. A data de referência (`data`) e os filtros `vencido`
+e `status` continuam independentes do intervalo. Use `prazo` separadamente
+para consultar uma data exata; misturar os filtros de prazo retorna 400.
 Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
 
 ## Painel Angular de demonstração
