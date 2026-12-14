@@ -74,6 +74,22 @@ class IndicadoresDemoControllerTest {
     }
 
     @Test
+    void triagemFiltraPrioridadeSemAlterarAmostra() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("prioridade", "ALTA").param("vencido", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(1))
+                .andExpect(jsonPath("$.chamados[0].id").value(2));
+        mvc.perform(get(endpoint).param("prioridade", "BAIXA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(0));
+        mvc.perform(get(endpoint).param("prioridade", "INVALIDA"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(endpoint)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(2));
+    }
+
+    @Test
     void triagemRespeitaDataEPermaneceSomenteLeitura() throws Exception {
         var endpoint = "/api/demo/triagem";
         mvc.perform(get(endpoint).param("data", "2026-01-07"))

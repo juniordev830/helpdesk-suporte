@@ -56,6 +56,10 @@ referência ainda não estão vencidos. Combine com `status=ABERTO` ou
 `status=EM_ATENDIMENTO` para consultar apenas um dos estados da fila.
 Para ver somente os chamados com vencimento num dia específico, use
 `prazo=AAAA-MM-DD`; por exemplo, `/api/demo/triagem?prazo=2026-01-06`.
+Para focar a fila, use `prioridade=BAIXA|MEDIA|ALTA|CRITICA` na triagem.
+O filtro é opcional, combina com os demais e não altera a ordem da fila.
+Uma prioridade inválida retorna HTTP 400.
+
 O prazo filtrado não altera a data de referência usada para decidir se um
 chamado está vencido. É possível combinar `prazo` com os demais filtros.
 Para filtrar um intervalo inclusivo de vencimentos, use
