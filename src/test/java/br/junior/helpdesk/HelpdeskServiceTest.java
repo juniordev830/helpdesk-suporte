@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,22 @@ class HelpdeskServiceTest {
 
         assertEquals(Chamado.Status.RESOLVIDO, service.listar().get(0).status());
         assertTrue(service.vencidos(LocalDate.of(2026, 11, 3)).isEmpty());
+    }
+
+    @Test
+    void listagemPreservaOEstadoNoInstanteDaConsulta() {
+        var service = new HelpdeskService();
+        var prazo = LocalDate.of(2026, 11, 2);
+        var primeiro = service.abrir("Chamado fictício A", Chamado.Prioridade.ALTA, prazo);
+        var consulta = service.listar();
+        var iterator = consulta.iterator();
+        var atribuido = service.atribuir(primeiro.id(), "Pessoa fictícia");
+        var segundo = service.abrir("Chamado fictício B", Chamado.Prioridade.MEDIA, prazo);
+
+        assertEquals(List.of(primeiro), consulta);
+        assertEquals(primeiro, iterator.next());
+        assertEquals(List.of(atribuido, segundo), service.listar());
+        assertThrows(UnsupportedOperationException.class, consulta::clear);
     }
 
     @Test

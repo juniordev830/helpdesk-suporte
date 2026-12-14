@@ -33,8 +33,9 @@ public final class HelpdeskService {
         return Collections.unmodifiableList(chamados.stream().filter(c -> c.vencido(hoje)).toList());
     }
 
+    /** Retorna uma lista somente leitura com o estado no momento da consulta. */
     public List<Chamado> listar() {
-        return Collections.unmodifiableList(chamados);
+        return List.copyOf(chamados);
     }
 
     private int indexOf(int id) {
