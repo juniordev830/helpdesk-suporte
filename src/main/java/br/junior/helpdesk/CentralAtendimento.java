@@ -3,6 +3,7 @@ package br.junior.helpdesk;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -304,11 +305,10 @@ public final class CentralAtendimento {
     public synchronized List<Detalhe> proximosVencimentos(LocalDate hoje, int dias) {
         Objects.requireNonNull(hoje);
         if (dias < 0 || dias > 365) throw new IllegalArgumentException("Janela inválida");
-        var limite = hoje.plusDays(dias);
         return listar().stream()
                 .filter(d -> d.chamado().status() != Chamado.Status.RESOLVIDO)
                 .filter(d -> !d.chamado().prazo().isBefore(hoje))
-                .filter(d -> !d.chamado().prazo().isAfter(limite))
+                .filter(d -> ChronoUnit.DAYS.between(hoje, d.chamado().prazo()) <= dias)
                 .sorted(Comparator.comparing(d -> d.chamado().prazo()))
                 .toList();
     }
