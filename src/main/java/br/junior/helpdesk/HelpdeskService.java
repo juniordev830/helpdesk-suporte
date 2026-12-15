@@ -10,8 +10,9 @@ public final class HelpdeskService {
     private int nextId = 1;
 
     public Chamado abrir(String titulo, Chamado.Prioridade prioridade, LocalDate prazo) {
-        var chamado = Chamado.abrir(nextId++, titulo, prioridade, prazo);
+        var chamado = Chamado.abrir(nextId, titulo, prioridade, prazo);
         chamados.add(chamado);
+        nextId++;
         return chamado;
     }
 

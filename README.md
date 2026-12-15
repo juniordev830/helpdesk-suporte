@@ -162,7 +162,7 @@ A política é imutável e pode ser personalizada com `comFeriado`, `semFeriado`
 ## Organização
 
 - `Chamado`: entidade original imutável e regras de ciclo de vida.
-- `HelpdeskService`: armazenamento original em memória.
+- `HelpdeskService`: armazenamento original em memória; tentativas inválidas de abertura não consomem identificadores.
 - `PoliticaSla`: calendário de dias úteis e vencimentos.
 - `RegistroEvento`: registro de auditoria imutável.
 - `CentralAtendimento`: operações, filtros, paginação e métricas.

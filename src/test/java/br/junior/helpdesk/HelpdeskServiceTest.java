@@ -11,6 +11,21 @@ import org.junit.jupiter.api.Test;
 
 class HelpdeskServiceTest {
     @Test
+    void aberturaInvalidaNaoConsomeIdentificador() {
+        var service = new HelpdeskService();
+        var prazo = LocalDate.of(2026, 11, 2);
+        var primeiro = service.abrir("Chamado fictício A", Chamado.Prioridade.ALTA, prazo);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.abrir(" ", Chamado.Prioridade.MEDIA, prazo));
+        assertThrows(NullPointerException.class,
+                () -> service.abrir("Chamado inválido", null, prazo));
+        assertEquals(List.of(primeiro), service.listar());
+        assertEquals(primeiro.id() + 1,
+                service.abrir("Chamado fictício B", Chamado.Prioridade.MEDIA, prazo).id());
+    }
+
+    @Test
     void acompanhaResponsavelStatusEPrazo() {
         var service = new HelpdeskService();
         var chamado = service.abrir("VPN indisponível", Chamado.Prioridade.ALTA, LocalDate.of(2026, 11, 2));
