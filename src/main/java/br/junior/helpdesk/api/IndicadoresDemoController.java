@@ -39,7 +39,9 @@ public class IndicadoresDemoController {
             @RequestParam(name = "prazo", required = false) String prazo,
             @RequestParam(name = "prazoDe", required = false) String prazoDe,
             @RequestParam(name = "prazoAte", required = false) String prazoAte,
-            @RequestParam(name = "prioridade", required = false) String prioridade) {
+            @RequestParam(name = "prioridade", required = false) String prioridade,
+            @RequestParam(name = "pagina", required = false) String pagina,
+            @RequestParam(name = "limite", required = false) String limite) {
         var referencia = data == null ? DATA_PADRAO : lerData(data);
         var filtroVencido = lerVencido(vencido);
         var filtroStatus = lerStatusPendente(status);
@@ -54,6 +56,11 @@ public class IndicadoresDemoController {
         if (limiteInferior != null && limiteSuperior != null && limiteInferior.isAfter(limiteSuperior)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "prazoDe deve ser anterior ou igual a prazoAte.");
         }
+        if (pagina != null && limite == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe limite junto com pagina.");
+        }
+        int numeroPagina = lerInteiroPositivo(pagina, 1, Integer.MAX_VALUE, "pagina");
+        int tamanhoPagina = lerInteiroPositivo(limite, Integer.MAX_VALUE, 200, "limite");
         var chamados = central.filaAtendimento(referencia).stream()
                 .map(CentralAtendimento.Detalhe::chamado)
                 .map(chamado -> new ItemTriagem(chamado.id(), chamado.status(), chamado.prioridade(),
@@ -64,8 +71,24 @@ public class IndicadoresDemoController {
                 .filter(item -> filtroPrazo == null || item.prazo().equals(filtroPrazo))
                 .filter(item -> limiteInferior == null || !item.prazo().isBefore(limiteInferior))
                 .filter(item -> limiteSuperior == null || !item.prazo().isAfter(limiteSuperior))
+                .skip((numeroPagina - 1L) * tamanhoPagina)
+                .limit(tamanhoPagina)
                 .toList();
         return new Triagem(referencia, chamados);
+    }
+
+    private static int lerInteiroPositivo(String valor, int padrao, int maximo, String nome) {
+        if (valor == null) return padrao;
+        try {
+            if (valor.matches("[0-9]{1,10}")) {
+                int numero = Integer.parseInt(valor);
+                if (numero >= 1 && numero <= maximo) return numero;
+            }
+        } catch (NumberFormatException ignored) {
+            // Valores acima da capacidade de int também são inválidos.
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Use " + nome + " de 1 a " + maximo + ".");
     }
 
     private static Chamado.Prioridade lerPrioridade(String valor) {
