@@ -27,6 +27,12 @@ class CentralAtendimentoTest {
     }
 
     @Test
+    void proximosVencimentosAceitamJanelaAlemDaUltimaData() {
+        abrir("Chamado histórico", Chamado.Prioridade.ALTA);
+        assertTrue(central.proximosVencimentos(LocalDate.MAX.minusDays(1), 2).isEmpty());
+    }
+
+    @Test
     void aberturaCalculaPrazoERegistraAuditoria() {
         var detalhe = abrir("VPN indisponível", Chamado.Prioridade.ALTA);
         assertEquals(1, detalhe.chamado().id());
