@@ -90,6 +90,25 @@ class IndicadoresDemoControllerTest {
     }
 
     @Test
+    void triagemPaginaDepoisDosFiltrosSemMudarAResposta() throws Exception {
+        var endpoint = "/api/demo/triagem";
+        mvc.perform(get(endpoint).param("limite", "1").param("pagina", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(1))
+                .andExpect(jsonPath("$.chamados[0].id").value(2));
+        mvc.perform(get(endpoint).param("limite", "1").param("vencido", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados[0].id").value(2));
+        mvc.perform(get(endpoint).param("limite", "200").param("pagina", "2147483647"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chamados.length()").value(0));
+        mvc.perform(get(endpoint).param("pagina", "2")).andExpect(status().isBadRequest());
+        mvc.perform(get(endpoint).param("limite", "201")).andExpect(status().isBadRequest());
+        mvc.perform(get(endpoint).param("limite", "1").param("pagina", "0")).andExpect(status().isBadRequest());
+        mvc.perform(get(endpoint)).andExpect(jsonPath("$.chamados.length()").value(2));
+    }
+
+    @Test
     void triagemRespeitaDataEPermaneceSomenteLeitura() throws Exception {
         var endpoint = "/api/demo/triagem";
         mvc.perform(get(endpoint).param("data", "2026-01-07"))

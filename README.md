@@ -67,6 +67,10 @@ Para filtrar um intervalo inclusivo de vencimentos, use
 informar só um limite. A data de referência (`data`) e os filtros `vencido`
 e `status` continuam independentes do intervalo. Use `prazo` separadamente
 para consultar uma data exata; misturar os filtros de prazo retorna 400.
+Para consultar parte da fila, use `limite=1` para a primeira página, ou
+`pagina=2&limite=1` para a seguinte. A paginação ocorre depois dos filtros,
+preserva a ordem e aceita limites de 1 a 200. Uma página além do resultado
+retorna uma lista vazia; sem paginação a resposta continua completa.
 Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
 
 ## Painel Angular de demonstração

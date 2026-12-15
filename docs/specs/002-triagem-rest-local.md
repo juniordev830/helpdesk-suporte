@@ -48,3 +48,10 @@ preservados. O intervalo pode ser combinado com `data`, `vencido` e `status`;
 o atraso continua sendo calculado pela data de referência. Sem
 correspondências, a resposta é 200 com lista vazia. Datas inválidas,
 intervalo invertido ou uso de `prazo` junto a qualquer limite retornam 400.
+## Paginação da triagem
+
+`limite` aceita inteiros de 1 a 200 e seleciona a primeira página por
+padrão. `pagina` começa em 1 e exige `limite`; parâmetros fora do intervalo
+retornam 400. Os filtros e a ordem são aplicados antes da paginação.
+Uma página além do resultado retorna 200 com lista vazia. O formato de
+resposta é o mesmo, e sem os parâmetros a fila continua completa.
