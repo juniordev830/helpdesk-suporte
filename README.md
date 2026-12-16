@@ -122,32 +122,24 @@ com Docker, Bash, curl e Python 3, execute
 
 ## Exemplo de uso
 
-```java
-import br.junior.helpdesk.*;
-import java.time.Clock;
-import java.time.LocalDate;
+Execute o [exemplo completo](examples/PrimeiroChamado.java) na raiz do
+clone. Ele abre, atribui e resolve um chamado fictício, sem iniciar a API,
+abrir um banco de dados ou gravar arquivos de chamados.
 
-var central = new CentralAtendimento(Clock.systemUTC(), PoliticaSla.padrao());
-var chamado = central.abrir(
-    "VPN indisponível",
-    Chamado.Prioridade.ALTA,
-    "Erro de conexão para equipe remota",
-    "Rede",
-    "Solicitante"
-);
-central.adicionarEtiqueta(chamado.chamado().id(), "vpn", "Analista");
-central.atribuir(chamado.chamado().id(), "Ana", "Coordenador");
-central.anotar(chamado.chamado().id(), "Ana", "Diagnóstico iniciado");
+```bash
+mvn -B compile
+java --class-path target/classes examples/PrimeiroChamado.java
+```
 
-var pendentes = central.pesquisar(
-    CentralAtendimento.Filtro.todos()
-        .comStatus(Chamado.Status.EM_ATENDIMENTO),
-    0,
-    20
-);
-System.out.println("Total: " + pendentes.total());
-System.out.println(central.exportarCsv());
-System.out.println(RelatorioHelpdesk.markdown(central, LocalDate.now()));
+O relógio fixo deixa a saída reproduzível. A prioridade alta vence no
+próximo dia útil; depois de resolvido, o chamado sai da fila, mas seus
+três eventos continuam na auditoria:
+
+```text
+Prazo: 2026-01-06
+Pendentes antes de resolver: 1
+Pendentes após resolver: 0
+Eventos de auditoria: 3
 ```
 
 ## Política padrão de SLA
