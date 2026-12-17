@@ -6,6 +6,25 @@ Núcleo de gestão de chamados de TI em **Java 17**, com prioridades, prazos, re
 
 A consulta Java `filaAtendimento(hoje)` lista chamados pendentes, começando pelos vencidos e ordenando então por prioridade, prazo e ID. Não altera os chamados nem a ordem da pesquisa geral.
 
+## Arquitetura e fluxo dos dados
+
+```mermaid
+flowchart TD
+    app["Aplicação Java"] --> legacy["HelpdeskService: API original"]
+    app --> central["CentralAtendimento: chamados e auditoria"]
+    sla["PoliticaSla: prazos em dias úteis"] --> central
+    angular["Painel Angular de demonstração"] --> rest["API local: GET de indicadores e triagem"]
+    fixture["Três chamados fictícios"] --> rest
+    rest --> central
+    central --> exports["Biblioteca: relatórios CSV e Markdown"]
+```
+
+A [camada operacional](src/main/java/br/junior/helpdesk/CentralAtendimento.java)
+é independente da API Java original. O [controlador de demonstração](src/main/java/br/junior/helpdesk/api/IndicadoresDemoController.java)
+monta a central com dados fictícios para as consultas do [painel](painel/).
+As exportações da biblioteca não são rotas HTTP; o painel não abre nem
+atualiza chamados.
+
 ## Funcionalidades
 
 - Abertura, atribuição e resolução de chamados com validação de entradas.
