@@ -10,13 +10,42 @@ A consulta Java `filaAtendimento(hoje)` lista chamados pendentes, começando pel
 
 ```mermaid
 flowchart TD
-    app["Aplicação Java"] --> legacy["HelpdeskService: API original"]
-    app --> central["CentralAtendimento: chamados e auditoria"]
-    sla["PoliticaSla: prazos em dias úteis"] --> central
-    angular["Painel Angular de demonstração"] --> rest["API local: GET de indicadores e triagem"]
-    fixture["Três chamados fictícios"] --> rest
-    rest --> central
-    central --> exports["Biblioteca: relatórios CSV e Markdown"]
+    subgraph inputs["Interfaces"]
+        java("Chamadas da aplicação<br/>Java")
+        painel("Painel Angular<br/>painel/src/main.ts")
+    end
+    subgraph demo["Demonstração local"]
+        rest("GET e dados fictícios<br/>IndicadoresDemoController.java")
+    end
+    subgraph domain["Biblioteca"]
+        legacy("API original<br/>HelpdeskService.java")
+        central("Chamados e histórico<br/>CentralAtendimento.java")
+        sla("Prazos em dias úteis<br/>PoliticaSla.java")
+    end
+    subgraph outputs["Exportações Java"]
+        csv("Chamados em CSV<br/>CsvChamados.java")
+        markdown("Relatório Markdown<br/>RelatorioHelpdesk.java")
+    end
+    painel -->|consulta indicadores e triagem| rest
+    rest -->|consulta central de demonstração| central
+    java -->|usa API original| legacy
+    java -->|opera chamados| central
+    central -->|calcula prazos| sla
+    central -->|exporta registros| csv
+    markdown -->|lê chamados e métricas| central
+
+    classDef blue fill:#DCEBFA,stroke:#54779D,color:#172B41
+    classDef green fill:#DDF0E5,stroke:#51846D,color:#183A2B
+    classDef peach fill:#FBE8D7,stroke:#A37549,color:#462E1B
+    classDef rose fill:#F7DFE8,stroke:#9B6280,color:#43243A
+    class java,painel blue
+    class rest green
+    class legacy,central,sla peach
+    class csv,markdown rose
+    style inputs fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12,ry:12
+    style demo fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12,ry:12
+    style domain fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12,ry:12
+    style outputs fill:#FDF1F5,stroke:#9B6280,color:#43243A,rx:12,ry:12
 ```
 
 A [camada operacional](src/main/java/br/junior/helpdesk/CentralAtendimento.java)
