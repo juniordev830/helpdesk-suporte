@@ -13,6 +13,27 @@ interface Indicadores {
   readonly porPrioridade: Readonly<Record<'CRITICA' | 'ALTA' | 'MEDIA' | 'BAIXA', number>>;
 }
 
+function contagemValida(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
+}
+
+function indicadoresValidos(valor: unknown, dataEsperada: string): valor is Indicadores {
+  if (typeof valor !== 'object' || valor === null) return false;
+  const dados = valor as Record<string, unknown>;
+  if (dados['dataReferencia'] !== dataEsperada) return false;
+  if (!['total', 'abertos', 'emAtendimento', 'resolvidos', 'vencidos']
+      .every(campo => contagemValida(dados[campo]))) return false;
+  const porPrioridade = dados['porPrioridade'];
+  if (typeof porPrioridade !== 'object' || porPrioridade === null ||
+      !['CRITICA', 'ALTA', 'MEDIA', 'BAIXA'].every(
+        campo => contagemValida((porPrioridade as Record<string, unknown>)[campo]))) return false;
+  const m = valor as Indicadores;
+  // Each partition must describe the same sample; overdue is a subset of pending.
+  return m.abertos + m.emAtendimento + m.resolvidos === m.total &&
+    m.vencidos <= m.abertos + m.emAtendimento &&
+    m.porPrioridade.CRITICA + m.porPrioridade.ALTA + m.porPrioridade.MEDIA + m.porPrioridade.BAIXA === m.total;
+}
+
 type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'erro' }
@@ -81,9 +102,10 @@ export class Painel {
 
   private buscar(data?: string): void {
     this.estado.set({ tipo: 'carregando' });
-    this.http.get<Indicadores>('/api/demo/indicadores', { params: data ? { data } : {} })
+    this.http.get<unknown>('/api/demo/indicadores', { params: data ? { data } : {} })
       .pipe(timeout(5000)).subscribe({
-        next: (dados) => this.estado.set({ tipo: 'pronto', dados }),
+        next: (dados) => this.estado.set(indicadoresValidos(dados, data ?? '2026-01-06')
+          ? { tipo: 'pronto', dados } : { tipo: 'erro' }),
         error: () => this.estado.set({ tipo: 'erro' }),
       });
   }
