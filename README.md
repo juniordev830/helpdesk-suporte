@@ -78,7 +78,20 @@ Instale o JDK 17 ou superior e o Maven 3.9 ou superior.
 mvn -B test
 ```
 
-O workflow `.github/workflows/ci.yml` executa os testes e empacota os dois JARs nos pushes e nas Pull Requests.
+O workflow `.github/workflows/ci.yml` executa os testes e empacota os dois JARs nos pushes e nas Pull Requests. Antes de executar a demonstração, o CI também verifica as versões das bibliotecas realmente presentes no JAR executável; essa verificação se aplica ao painel e ao contêiner. Para repeti-la localmente:
+
+```bash
+mvn -B package
+python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
+```
+
+O Tomcat embarcado usa a versão **11.0.30** (core, EL e WebSocket alinhados)
+e o SnakeYAML usa **2.7**, por atualização preventiva das dependências
+gerenciadas do Spring Boot. Consulte os [avisos de segurança do Tomcat](https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.30)
+e o [histórico de alterações do SnakeYAML](https://github.com/snakeyaml/snakeyaml/blob/master/src/changes/changes.xml).
+A atualização não altera as interfaces da biblioteca ou a finalidade
+da API fictícia; a verificação das versões não substitui uma auditoria de
+todas as dependências nem autoriza exposição pública.
 
 ## API REST local de demonstração
 
