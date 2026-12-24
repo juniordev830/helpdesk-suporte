@@ -8,31 +8,34 @@ A consulta Java `filaAtendimento(hoje)` lista chamados pendentes, começando pel
 
 ## Arquitetura e fluxo dos dados
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
 ```mermaid
 flowchart TD
-    subgraph inputs["Interfaces"]
-        java("Chamadas da aplicação<br/>Java")
-        painel("Painel Angular<br/>painel/src/main.ts")
+    subgraph MAPA["Fluxo do projeto"]
+        subgraph inputs["Interfaces"]
+            java("Chamadas da aplicação<br/>Java")
+            painel("Painel Angular<br/>painel/src/main.ts")
+        end
+        subgraph demo["Demonstração local"]
+            rest("Endpoints GET com dados fictícios<br/>IndicadoresDemoController.java")
+        end
+        subgraph domain["Biblioteca"]
+            legacy("API original<br/>HelpdeskService.java")
+            central("Chamados e histórico<br/>CentralAtendimento.java")
+            sla("Prazos em dias úteis<br/>PoliticaSla.java")
+        end
+        subgraph outputs["Exportações Java"]
+            csv("Chamados em CSV<br/>CsvChamados.java")
+            markdown("Relatório Markdown<br/>RelatorioHelpdesk.java")
+        end
+        painel -->|"consulta indicadores"| rest
+        rest -->|"consulta central de demonstração"| central
+        java -->|"usa API original"| legacy
+        java -->|"opera chamados"| central
+        central -->|"calcula prazos"| sla
+        central -->|"exporta registros"| csv
+        markdown -->|"lê chamados e métricas"| central
     end
-    subgraph demo["Demonstração local"]
-        rest("GET e dados fictícios<br/>IndicadoresDemoController.java")
-    end
-    subgraph domain["Biblioteca"]
-        legacy("API original<br/>HelpdeskService.java")
-        central("Chamados e histórico<br/>CentralAtendimento.java")
-        sla("Prazos em dias úteis<br/>PoliticaSla.java")
-    end
-    subgraph outputs["Exportações Java"]
-        csv("Chamados em CSV<br/>CsvChamados.java")
-        markdown("Relatório Markdown<br/>RelatorioHelpdesk.java")
-    end
-    painel -->|consulta indicadores e triagem| rest
-    rest -->|consulta central de demonstração| central
-    java -->|usa API original| legacy
-    java -->|opera chamados| central
-    central -->|calcula prazos| sla
-    central -->|exporta registros| csv
-    markdown -->|lê chamados e métricas| central
 
     classDef blue fill:#DCEBFA,stroke:#54779D,color:#172B41
     classDef green fill:#DDF0E5,stroke:#51846D,color:#183A2B
@@ -46,13 +49,14 @@ flowchart TD
     style demo fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12,ry:12
     style domain fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12,ry:12
     style outputs fill:#FDF1F5,stroke:#9B6280,color:#43243A,rx:12,ry:12
+    style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14,ry:14
+    linkStyle default stroke:#51466e,stroke-width:2px
 ```
 
 A [camada operacional](src/main/java/br/junior/helpdesk/CentralAtendimento.java)
 é independente da API Java original. O [controlador de demonstração](src/main/java/br/junior/helpdesk/api/IndicadoresDemoController.java)
 monta a central com dados fictícios para as consultas do [painel](painel/).
-As exportações da biblioteca não são rotas HTTP; o painel não abre nem
-atualiza chamados.
+A rota de triagem é consultada diretamente por HTTP, não pelo painel. As exportações da biblioteca não são rotas HTTP; o painel não abre nem atualiza chamados.
 
 ## Funcionalidades
 
@@ -125,6 +129,9 @@ Veja o [contrato da triagem](docs/specs/002-triagem-rest-local.md).
 
 O painel local consome a API acima e mostra os indicadores da amostra
 fictícia por data. Não precisa de banco de dados, conta ou dados de clientes.
+Se a API devolver uma resposta incompleta ou contagens inválidas, mesmo com
+HTTP 200, o painel mostra uma mensagem de erro e permite tentar de novo,
+sem exibir indicadores parciais. Também rejeita dados com a referência diferente da consulta, quando os totais por situação ou prioridade não conferem, ou quando a contagem de vencidos supera a de pendentes.
 
 1. Compile o Java com `mvn -B package` e inicie o JAR de demonstração
    conforme a seção anterior.
