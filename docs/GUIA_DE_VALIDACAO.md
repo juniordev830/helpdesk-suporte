@@ -16,7 +16,9 @@ Use ambiente local e dados fictícios. O CI complementa, mas não substitui a in
 
 ## Testes que não podem regredir
 
-Verificar cálculo de prazo em fins de semana/feriados, relatórios com caracteres hostis, exportação CSV segura, paginação e eventos em ordem cronológica.
+Verificar cálculo de prazo em fins de semana/feriados, relatórios com caracteres hostis, exportação CSV segura, paginação e eventos em ordem cronológica. Para o CSV, teste 100 mil unidades UTF-16 por campo decodificado e uma unidade além do limite, com e sem aspas e com aspas duplicadas.
+
+Valide o [candidato interno](CANDIDATO.md) com `python3 scripts/test_candidate.py`: pacote byte a byte reproduzível, manifesto, lista explícita, recusa de sobrescritas e execução do consumidor Java da extração. O Maven e os testes do painel/contêiner no CI completam o teste do pacote, sem publicar arquivos.
 
 ## Próxima melhoria útil
 

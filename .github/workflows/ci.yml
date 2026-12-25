@@ -18,9 +18,31 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - run: mvn -B package
-      - run: python3 -m unittest discover -s scripts -p 'test_verificar_runtime.py'
-      - run: python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
+      - name: Verify candidate allowlist and source package
+        run: |
+          python3 - <<'PYTHON'
+          import subprocess
+          import sys
+          sys.path.insert(0, "scripts")
+          from package_candidate import FILES
+          tracked = set(subprocess.check_output(["git", "ls-files", "-z"]).decode().rstrip("\0").split("\0"))
+          assert tracked == set(FILES), (sorted(tracked - set(FILES)), sorted(set(FILES) - tracked))
+          PYTHON
+          python3 scripts/test_candidate.py
+      - name: Generate and extract internal source candidate
+        run: |
+          python3 scripts/package_candidate.py "$RUNNER_TEMP/helpdesk-source.zip"
+          python3 -m zipfile -e "$RUNNER_TEMP/helpdesk-source.zip" "$RUNNER_TEMP/helpdesk-source"
+          echo "CANDIDATE_ROOT=$RUNNER_TEMP/helpdesk-source" >> "$GITHUB_ENV"
+      - name: Test extracted Java project and library consumer
+        run: |
+          cd "$CANDIDATE_ROOT"
+          mvn -B package
+          python3 -m unittest discover -s scripts -p 'test_verificar_runtime.py'
+          python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
+          actual=$(java --class-path target/helpdesk-suporte-1.0.0-SNAPSHOT.jar examples/PrimeiroChamado.java)
+          expected=$(printf '%s\n' 'Prazo: 2026-01-06' 'Pendentes antes de resolver: 1' 'Pendentes após resolver: 0' 'Eventos de auditoria: 3')
+          test "$actual" = "$expected"
 
   painel:
     runs-on: ubuntu-latest
@@ -39,16 +61,22 @@ jobs:
           node-version: "22.23.5"
           cache: npm
           cache-dependency-path: painel/package-lock.json
-      - run: mvn -B -DskipTests package
-      - run: python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
+      - name: Package and build extracted Java source
+        run: |
+          python3 scripts/package_candidate.py "$RUNNER_TEMP/helpdesk-source.zip"
+          python3 -m zipfile -e "$RUNNER_TEMP/helpdesk-source.zip" "$RUNNER_TEMP/helpdesk-source"
+          echo "CANDIDATE_ROOT=$RUNNER_TEMP/helpdesk-source" >> "$GITHUB_ENV"
+          cd "$RUNNER_TEMP/helpdesk-source"
+          mvn -B -DskipTests package
+          python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
       - run: npm ci
-        working-directory: painel
+        working-directory: ${{ env.CANDIDATE_ROOT }}/painel
       - run: npm run build
-        working-directory: painel
+        working-directory: ${{ env.CANDIDATE_ROOT }}/painel
       - run: npm exec -- playwright install --with-deps chromium
-        working-directory: painel
+        working-directory: ${{ env.CANDIDATE_ROOT }}/painel
       - run: npm run test:e2e
-        working-directory: painel
+        working-directory: ${{ env.CANDIDATE_ROOT }}/painel
 
   container-smoke:
     runs-on: ubuntu-latest
@@ -62,6 +90,13 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - run: mvn -B -DskipTests package
-      - run: python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
+      - name: Package and build extracted Java source
+        run: |
+          python3 scripts/package_candidate.py "$RUNNER_TEMP/helpdesk-source.zip"
+          python3 -m zipfile -e "$RUNNER_TEMP/helpdesk-source.zip" "$RUNNER_TEMP/helpdesk-source"
+          echo "CANDIDATE_ROOT=$RUNNER_TEMP/helpdesk-source" >> "$GITHUB_ENV"
+          cd "$RUNNER_TEMP/helpdesk-source"
+          mvn -B -DskipTests package
+          python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
       - run: bash scripts/testar-container-demo.sh
+        working-directory: ${{ env.CANDIDATE_ROOT }}

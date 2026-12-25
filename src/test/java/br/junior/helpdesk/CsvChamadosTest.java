@@ -75,6 +75,23 @@ class CsvChamadosTest {
     }
 
     @Test
+    void aplicaLimiteAoConteudoDecodificadoComOuSemAspas() {
+        var limite = "x".repeat(100_000);
+        assertEquals(List.of(List.of(limite)), CsvChamados.ler(limite));
+        assertEquals(List.of(List.of(limite)), CsvChamados.ler("\"" + limite + "\""));
+        assertThrows(IllegalArgumentException.class,
+                () -> CsvChamados.ler("\"" + limite + "y\""));
+    }
+
+    @Test
+    void contaAspasEscapadasUmaVezNoLimite() {
+        var limite = "\"".repeat(100_000);
+        assertEquals(List.of(List.of(limite)), CsvChamados.ler(CsvChamados.escapar(limite)));
+        assertThrows(IllegalArgumentException.class,
+                () -> CsvChamados.ler(CsvChamados.escapar(limite + "\"")));
+    }
+
+    @Test
     void rejeitaCamposNulos() {
         assertThrows(NullPointerException.class, () -> CsvChamados.escapar(null));
         assertThrows(NullPointerException.class, () -> CsvChamados.ler(null));
