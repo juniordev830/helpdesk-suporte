@@ -28,6 +28,9 @@ flowchart TD
             csv("Chamados em CSV<br/>CsvChamados.java")
             markdown("Relatório Markdown<br/>RelatorioHelpdesk.java")
         end
+        subgraph build["Empacotamento separado do runtime"]
+            candidate("ZIP de fontes e SHA-256<br/>scripts/package_candidate.py")
+        end
         painel -->|"consulta indicadores"| rest
         rest -->|"consulta central de demonstração"| central
         java -->|"usa API original"| legacy
@@ -35,6 +38,9 @@ flowchart TD
         central -->|"calcula prazos"| sla
         central -->|"exporta registros"| csv
         markdown -->|"lê chamados e métricas"| central
+        central -.->|"fontes e testes"| candidate
+        painel -.->|"fontes e lockfile"| candidate
+        rest -.->|"fontes da API"| candidate
     end
 
     classDef blue fill:#DCEBFA,stroke:#54779D,color:#172B41
@@ -44,11 +50,12 @@ flowchart TD
     class java,painel blue
     class rest green
     class legacy,central,sla peach
-    class csv,markdown rose
+    class csv,markdown,candidate rose
     style inputs fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12,ry:12
     style demo fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12,ry:12
     style domain fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12,ry:12
     style outputs fill:#FDF1F5,stroke:#9B6280,color:#43243A,rx:12,ry:12
+    style build fill:#FDF1F5,stroke:#9B6280,color:#43243A,rx:12,ry:12
     style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14,ry:14
     linkStyle default stroke:#51466e,stroke-width:2px
 ```
@@ -66,7 +73,7 @@ A rota de triagem é consultada diretamente por HTTP, não pelo painel. As expor
 - Busca por título e descrição; filtros por status, prioridade, responsável, categoria, etiqueta e vencimento.
 - Paginação limitada a 200 itens e ordenação por prioridade, prazo e identificador.
 - Indicadores de chamados abertos, em atendimento, resolvidos, vencidos, categorias e responsáveis.
-- Exportação CSV com neutralização de fórmulas de planilhas e parser CSV com limites de segurança.
+- Exportação CSV com neutralização de fórmulas de planilhas e parser CSV com limites de segurança: 2 milhões de unidades UTF-16 no documento, 10 mil linhas, 100 colunas e 100 mil unidades UTF-16 por campo decodificado, com ou sem aspas.
 - Relatório Markdown de atendimento com escape de texto não confiável.
 - Testes automatizados de fluxos normais, entradas inválidas, limites, imutabilidade e relatórios.
 
@@ -92,6 +99,23 @@ e o [histórico de alterações do SnakeYAML](https://github.com/snakeyaml/snake
 A atualização não altera as interfaces da biblioteca ou a finalidade
 da API fictícia; a verificação das versões não substitui uma auditoria de
 todas as dependências nem autoriza exposição pública.
+
+## Pacote de fontes para validação interna
+
+Python 3 e JDK 17+: gere e valide um ZIP reproduzível com manifesto
+SHA-256, lista explícita de fontes, documentação, testes, configurações e
+lockfile do painel. Não inclui binários, dados reais, arquivos locais ou
+segredos; não substitui arquivos existentes.
+
+```bash
+python3 scripts/package_candidate.py /tmp/helpdesk-source.zip
+python3 scripts/test_candidate.py
+```
+
+O CI constrói a biblioteca e a API, testa o consumidor Java, o painel e o
+contêiner a partir do pacote extraído. Veja o [guia do candidato](docs/CANDIDATO.md)
+para extração, validação, limites e reversão. O pacote não autoriza distribuição
+comercial: os direitos e licenças de redistribuição ainda estão pendentes.
 
 ## API REST local de demonstração
 

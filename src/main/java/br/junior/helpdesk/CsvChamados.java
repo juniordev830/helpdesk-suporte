@@ -105,8 +105,9 @@ public final class CsvChamados {
             } else {
                 if (fechado) throw new IllegalArgumentException("Texto após aspas finais");
                 campo.append(c);
-                if (campo.length() > 100_000) throw new IllegalArgumentException("Campo muito grande");
             }
+            // Limit the decoded field, including text inside quotes and escaped quotes.
+            if (campo.length() > 100_000) throw new IllegalArgumentException("Campo muito grande");
         }
         if (aspas) throw new IllegalArgumentException("Aspas sem fechamento");
         if (!campos.isEmpty() || campo.length() > 0 || fechado) {
