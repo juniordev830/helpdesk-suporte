@@ -113,7 +113,8 @@ python3 scripts/test_candidate.py
 ```
 
 O CI constrói a biblioteca e a API, testa o consumidor Java, o painel e o
-contêiner a partir do pacote extraído. Veja o [guia do candidato](docs/CANDIDATO.md)
+contêiner a partir do pacote extraído. O ZIP de fontes rejeita aliases, é criado
+com acesso restrito em POSIX e remove arquivos incompletos após falha. Veja o [guia do candidato](docs/CANDIDATO.md)
 para extração, validação, limites e reversão. O pacote não autoriza distribuição
 comercial: os direitos e licenças de redistribuição ainda estão pendentes.
 

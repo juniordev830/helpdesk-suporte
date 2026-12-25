@@ -1,17 +1,89 @@
 """Validate the internal source archive using a clean extraction and a real Java client."""
 import hashlib
 import json
+import os
+import stat
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZIP_STORED, ZipFile
+
 
 from package_candidate import FILES, FIXED_TIME, MANIFEST, ROOT, VERSION, build
 
 
 class CandidateTest(unittest.TestCase):
+    def test_rejects_source_hardlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "sources"
+            source.mkdir()
+            private = root / "fixture-private.txt"
+            private.write_text("fictional fixture")
+            (source / "README.md").hardlink_to(private)
+            with patch("package_candidate.FILES", ("README.md",)):
+                with self.assertRaises(ValueError):
+                    build(root / "candidate.zip", source)
+            self.assertFalse((root / "candidate.zip").exists())
+            self.assertEqual(private.read_text(), "fictional fixture")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX file permissions")
+    def test_candidate_private_under_permissive_umask(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "candidate.zip"
+            old = os.umask(0)
+            try:
+                build(destination)
+            finally:
+                os.umask(old)
+            self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
+
+    def test_failed_candidate_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "candidate.zip"
+            with patch.object(ZipFile, "writestr", side_effect=OSError("fictional failure")):
+                with self.assertRaises(OSError):
+                    build(destination)
+            self.assertFalse(destination.exists())
+
+    @unittest.skipUnless(os.name == "posix", "POSIX allows replacing an open file")
+    def test_failed_candidate_preserves_replacement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "candidate.zip"
+
+            def replace_then_fail(*args, **kwargs):
+                destination.unlink()
+                destination.write_bytes(b"replacement")
+                raise OSError("fictional failure")
+
+            with patch.object(ZipFile, "writestr", side_effect=replace_then_fail):
+                with self.assertRaises(OSError):
+                    build(destination)
+            self.assertEqual(destination.read_bytes(), b"replacement")
+
+    def test_rejects_changed_source_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            allowed = root / "README.md"
+            replacement = root / "replacement.txt"
+            allowed.write_text("original fixture")
+            replacement.write_text("replacement fixture")
+            original_open = os.open
+
+            def replace_before_open(filename, flags, *args, **kwargs):
+                if Path(filename) == allowed:
+                    replacement.replace(allowed)
+                return original_open(filename, flags, *args, **kwargs)
+
+            with patch("package_candidate.FILES", ("README.md",)):
+                with patch.object(os, "open", side_effect=replace_before_open):
+                    with self.assertRaises(ValueError):
+                        build(root / "candidate.zip", root)
+            self.assertFalse((root / "candidate.zip").exists())
+
     def test_reproducible_extraction_and_consumer(self):
         with tempfile.TemporaryDirectory(prefix="helpdesk-candidate-") as directory:
             root = Path(directory)

@@ -24,13 +24,19 @@ de clientes. O manifesto SHA-256 descreve cada entrada; metadados fixos,
 ordem estável e ZIP sem compressão permitem reconstituir bytes idênticos.
 O ZIP não é assinado digitalmente; confira a origem e o SHA-256 por um
 canal confiável, não só o manifesto interno. O gerador pressupõe uma árvore
-de fontes confiável e estável durante a leitura e não segue links simbólicos.
-Se uma escrita falhar, um destino novo incompleto deve ser descartado
-pelo operador; nenhuma versão anterior é alterada.
+de fontes confiável e estável durante a leitura. Rejeita links simbólicos e
+arquivos com múltiplos hard links, e confere a identidade do descritor
+aberto antes de ler. O ZIP é criado com permissão de no máximo 0600 em
+POSIX; em outros sistemas, a pasta deve ter controles de acesso adequados.
+Uma falha de escrita remove o candidato incompleto quando a identidade
+ainda corresponde ao arquivo criado, sem alterar uma versão anterior
+ou uma substituição identificada. Não é um snapshot imutável de uma
+árvore sob modificação concorrente.
 
 O teste cria duas cópias idênticas e uma terceira a partir da extração,
 valida o manifesto, comprova que arquivos locais não listados não entram
-no pacote, recusa sobrescritas e fontes ausentes/simbólicas, e compila a
+no pacote, recusa sobrescritas e fontes ausentes, simbólicas ou com aliases, verifica
+permissões privadas e limpeza após falha, e compila a
 biblioteca Java do pacote extraído sem dependências de terceiros. Executa
 `PrimeiroChamado.java` com um JAR da biblioteca e confere as quatro linhas
 de saída da amostra fictícia.
