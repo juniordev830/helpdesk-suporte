@@ -69,7 +69,7 @@ A rota de triagem é consultada diretamente por HTTP, não pelo painel. As expor
 
 - Abertura, atribuição e resolução de chamados com validação de entradas.
 - Prazos de SLA em dias úteis por prioridade, considerando fins de semana e feriados configuráveis.
-- Histórico imutável de eventos: abertura, atribuição, resolução, notas, etiquetas e categorias.
+- Histórico imutável de eventos: abertura, atribuição, resolução, notas, etiquetas e categorias. Ao vincular um `HelpdeskService` vazio à central, a escrita passa a ser exclusiva da central, evitando alterações sem auditoria. A referência original continua disponível para consultas somente leitura; não pode ser vinculada a uma segunda central.
 - Busca por título e descrição; filtros por status, prioridade, responsável, categoria, etiqueta e vencimento.
 - Paginação limitada a 200 itens e ordenação por prioridade, prazo e identificador.
 - Indicadores de chamados abertos, em atendimento, resolvidos, vencidos, categorias e responsáveis.

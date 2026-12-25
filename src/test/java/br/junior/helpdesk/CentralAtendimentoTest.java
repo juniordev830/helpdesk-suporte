@@ -340,4 +340,33 @@ class CentralAtendimentoTest {
         assertThrows(IllegalArgumentException.class, () ->
                 new CentralAtendimento(service, Clock.systemUTC(), PoliticaSla.padrao()));
     }
+
+    @Test
+    void servicoVinculadoNaoPermiteMudancasPorForaDaCentral() {
+        var service = new HelpdeskService();
+        central = new CentralAtendimento(service, Clock.fixed(INSTANTE, ZoneOffset.UTC),
+                PoliticaSla.padrao());
+        var id = abrir("Chamado auditado", Chamado.Prioridade.ALTA).chamado().id();
+        assertThrows(IllegalStateException.class,
+                () -> service.abrir("Sem auditoria", Chamado.Prioridade.ALTA, SEXTA));
+        assertThrows(IllegalStateException.class, () -> service.atribuir(id, "Outro"));
+        assertEquals(Chamado.Status.ABERTO, central.consultar(id).chamado().status());
+        assertEquals(1, central.auditoria(id).size());
+        central.atribuir(id, "Ana", "Gestor");
+        assertThrows(IllegalStateException.class, () -> service.resolver(id));
+        assertEquals(Chamado.Status.EM_ATENDIMENTO, service.listar().get(0).status());
+        central.resolver(id, "Ana");
+        assertEquals(3, central.auditoria(id).size());
+        assertEquals(1, central.listar().size());
+    }
+
+    @Test
+    void servicoVazioNaoPodePertencerADuasCentrais() {
+        var service = new HelpdeskService();
+        central = new CentralAtendimento(service, Clock.fixed(INSTANTE, ZoneOffset.UTC),
+                PoliticaSla.padrao());
+        assertThrows(IllegalStateException.class,
+                () -> new CentralAtendimento(service, Clock.systemUTC(), PoliticaSla.padrao()));
+        assertEquals(1, abrir("Primeiro", Chamado.Prioridade.MEDIA).chamado().id());
+    }
 }
