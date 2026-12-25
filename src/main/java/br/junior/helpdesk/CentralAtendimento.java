@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
  */
 public final class CentralAtendimento {
     private final HelpdeskService service;
+    private final Object chaveEscrita = new Object();
     private final PoliticaSla sla;
     private final Clock relogio;
     private final Map<Integer, Metadados> metadados = new LinkedHashMap<>();
@@ -161,13 +162,15 @@ public final class CentralAtendimento {
         this(new HelpdeskService(), relogio, sla);
     }
 
+    /**
+     * Vincula exclusivamente a escrita do serviço vazio. Referências externas
+     * ainda podem consultar a lista original, mas não modificar chamados.
+     */
     public CentralAtendimento(HelpdeskService service, Clock relogio, PoliticaSla sla) {
         this.service = Objects.requireNonNull(service, "Serviço obrigatório");
         this.relogio = Objects.requireNonNull(relogio, "Relógio obrigatório");
         this.sla = Objects.requireNonNull(sla, "Política de SLA obrigatória");
-        if (!service.listar().isEmpty()) {
-            throw new IllegalArgumentException("Use um serviço sem chamados pré-existentes");
-        }
+        service.vincular(chaveEscrita);
     }
 
     public synchronized Detalhe abrir(
@@ -181,7 +184,7 @@ public final class CentralAtendimento {
         var textoAutor = texto(autor, "Autor", 100);
         var data = LocalDate.now(relogio);
         var prazo = sla.prazo(data, prioridade);
-        var chamado = service.abrir(titulo, prioridade, prazo);
+        var chamado = service.abrir(chaveEscrita, titulo, prioridade, prazo);
         var meta = new Metadados(textoDescricao, textoCategoria, data);
         metadados.put(chamado.id(), meta);
         registrar(chamado.id(), RegistroEvento.Tipo.ABERTURA, textoAutor, "Chamado aberto");
@@ -191,7 +194,7 @@ public final class CentralAtendimento {
     public synchronized Detalhe atribuir(int id, String responsavel, String autor) {
         var pessoa = texto(responsavel, "Responsável", 100);
         var quem = texto(autor, "Autor", 100);
-        var chamado = service.atribuir(id, pessoa);
+        var chamado = service.atribuir(chaveEscrita, id, pessoa);
         registrar(id, RegistroEvento.Tipo.ATRIBUICAO, quem, "Atribuído a " + pessoa);
         return detalhe(chamado);
     }
@@ -199,7 +202,7 @@ public final class CentralAtendimento {
     public synchronized Detalhe resolver(int id, String autor) {
         var quem = texto(autor, "Autor", 100);
         var antes = localizar(id);
-        var depois = service.resolver(id);
+        var depois = service.resolver(chaveEscrita, id);
         if (antes.status() != Chamado.Status.RESOLVIDO) {
             registrar(id, RegistroEvento.Tipo.RESOLUCAO, quem, "Chamado resolvido");
         }
