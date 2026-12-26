@@ -2,7 +2,7 @@
 
 ## Objetivo e fluxo
 
-Acompanhamento de chamados, indicadores e exportação. Chamado.java contém as transições de domínio. CentralAtendimento acrescenta metadados, filtros e métricas, e CsvChamados implementa a janela de exportação.
+Acompanhamento de chamados, indicadores e exportação. Chamado.java contém as transições de domínio. CentralAtendimento prepara eventos antes de alterar chamados e metadados, acrescenta filtros e métricas, e CsvChamados implementa a janela de exportação.
 
 **Tecnologias identificadas** · Java.
 

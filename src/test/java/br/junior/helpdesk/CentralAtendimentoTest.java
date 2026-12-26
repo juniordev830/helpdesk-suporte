@@ -26,6 +26,60 @@ class CentralAtendimentoTest {
         return central.abrir(titulo, prioridade, "Descrição do chamado", "Acesso", "Solicitante");
     }
 
+    private static final class RelogioFalhavel extends Clock {
+        private boolean falhar;
+        private int leituras;
+        @Override public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(java.time.ZoneId zona) {
+            throw new UnsupportedOperationException();
+        }
+        @Override public Instant instant() {
+            leituras++;
+            if (falhar) throw new IllegalStateException("Relógio indisponível");
+            return INSTANTE;
+        }
+    }
+
+    @Test
+    void aberturaUsaMesmoInstanteParaDataEAuditoria() {
+        var relogio = new RelogioFalhavel();
+        central = new CentralAtendimento(relogio, PoliticaSla.padrao());
+        var detalhe = abrir("Chamado fictício", Chamado.Prioridade.ALTA);
+        assertEquals(1, relogio.leituras);
+        assertEquals(SEXTA, detalhe.abertura());
+        assertEquals(INSTANTE, detalhe.ultimaAlteracao());
+    }
+
+    @Test
+    void falhaNoRelogioNaoDeixaAlteracoesSemAuditoria() {
+        var relogio = new RelogioFalhavel();
+        central = new CentralAtendimento(relogio, PoliticaSla.padrao());
+        var id = abrir("Chamado fictício", Chamado.Prioridade.ALTA).chamado().id();
+        central.atribuir(id, "Pessoa fictícia", "Operador");
+        central.adicionarEtiqueta(id, "rede", "Operador");
+        var antes = central.consultar(id);
+        relogio.falhar = true;
+        for (var operacao : List.<Runnable>of(
+                () -> central.atribuir(id, "Outra pessoa", "Operador"),
+                () -> central.resolver(id, "Operador"),
+                () -> central.adicionarEtiqueta(id, "outro", "Operador"),
+                () -> central.removerEtiqueta(id, "rede", "Operador"),
+                () -> central.alterarCategoria(id, "Outra", "Operador"),
+                () -> central.anotar(id, "Operador", "Nota fictícia"))) {
+            assertThrows(IllegalStateException.class, operacao::run);
+            assertEquals(antes, central.consultar(id));
+        }
+        // Operações idempotentes não precisam registrar um novo evento.
+        assertEquals(antes, central.adicionarEtiqueta(id, "rede", "Operador"));
+        assertEquals(antes, central.removerEtiqueta(id, "ausente", "Operador"));
+        assertEquals(antes, central.alterarCategoria(id, "Acesso", "Operador"));
+        relogio.falhar = false;
+        central.resolver(id, "Operador");
+        assertEquals(antes.quantidadeEventos() + 1, central.auditoria(id).size());
+        relogio.falhar = true;
+        assertEquals(Chamado.Status.RESOLVIDO, central.resolver(id, "Operador").chamado().status());
+    }
+
     @Test
     void proximosVencimentosAceitamJanelaAlemDaUltimaData() {
         abrir("Chamado histórico", Chamado.Prioridade.ALTA);

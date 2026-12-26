@@ -30,3 +30,7 @@ Persistência e restauração de chamados ainda faltam. Não registrar dados pes
 - [ ] README atualizado se o comando ou escopo mudou.
 - [ ] Dados privados e segredos fora do controle de versão.
 - [ ] Revisão em branch, sem merge automático.
+
+## Integridade do relógio de auditoria
+
+A regressão injeta um relógio fictício que falha antes da preparação do evento. Compare os snapshots completos antes/depois de atribuição, resolução, alteração de categoria, nota e etiquetas recusadas. A abertura consulta um único instante para a data local e auditoria. Operações idempotentes não consultam o relógio. Essa garantia trata falhas de preparação em memória, não persistência ou falhas fatais da JVM.
