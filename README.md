@@ -36,7 +36,7 @@ flowchart TD
         java -->|"usa API original"| legacy
         java -->|"opera chamados"| central
         central -->|"calcula prazos"| sla
-        central -->|"exporta registros"| csv
+        central -->|"exporta todos ou página filtrada"| csv
         markdown -->|"lê chamados e métricas"| central
         central -.->|"fontes e testes"| candidate
         painel -.->|"fontes e lockfile"| candidate
@@ -234,6 +234,27 @@ Pendentes antes de resolver: 1
 Pendentes após resolver: 0
 Eventos de auditoria: 3
 ```
+
+## Exportar apenas a página selecionada
+
+A biblioteca mantém `central.exportarCsv()` para exportação completa e
+oferece `central.exportarCsv(filtro, pagina, tamanho)` para limitar a saída
+ao mesmo recorte da pesquisa. Por exemplo, dentro do consumidor Java:
+
+```java
+var filtro = CentralAtendimento.Filtro.todos().comStatus(Chamado.Status.ABERTO);
+String csv = central.exportarCsv(filtro, 0, 20);
+```
+
+As páginas começam em zero e aceitam de 1 a 200 itens. A ordem é por
+prioridade decrescente, prazo e ID; uma página vazia contém somente o
+cabeçalho. A consulta não modifica chamados nem eventos. Os filtros são
+validados antes de percorrer os registros, inclusive quando não há
+correspondências: omita um filtro de texto com `null`, não com texto
+vazio; etiqueta inválida e filtro de vencimento sem data são recusados.
+O CSV ainda inclui os campos detalhados dos chamados selecionados,
+portanto revise o conteúdo antes de compartilhá-lo. Esta opção pertence
+à biblioteca local, não ao endpoint demonstrativo HTTP.
 
 ## Política padrão de SLA
 
