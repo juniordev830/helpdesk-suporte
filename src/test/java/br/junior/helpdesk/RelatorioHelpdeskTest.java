@@ -51,6 +51,47 @@ class RelatorioHelpdeskTest {
     }
 
     @Test
+    void apresentaLinksImagensEFormatacaoComoTextoLiteral() {
+        var central = novaCentral();
+        var detalhe = central.abrir("![imagem](https://example.invalid/fixture)", Chamado.Prioridade.CRITICA,
+                "Descrição fictícia", "[Rede](https://example.invalid/rede)", "Autor fictício");
+        central.atribuir(detalhe.chamado().id(), "**Equipe** &lt;exemplo&gt;", "Autor fictício");
+        var texto = RelatorioHelpdesk.markdown(central, LocalDate.of(2026, 11, 6));
+        assertTrue(texto.contains("\\!\\[imagem\\]\\(https://example.invalid/fixture\\)"));
+        assertTrue(texto.contains("\\[Rede\\]\\(https://example.invalid/rede\\)"));
+        assertTrue(texto.contains("\\*\\*Equipe\\*\\* &amp;lt;exemplo&amp;gt;"));
+        assertFalse(texto.contains("![imagem]("));
+        assertFalse(texto.contains("[Rede]("));
+        assertEquals("![imagem](https://example.invalid/fixture)", central.consultar(detalhe.chamado().id()).chamado().titulo());
+    }
+
+    @Test
+    void resumoCompartilhavelOmiteCamposDosChamados() {
+        var central = novaCentral();
+        var a = central.abrir("TITULO_PRIVADO", Chamado.Prioridade.CRITICA,
+                "DESCRICAO_PRIVADA", "CATEGORIA_PRIVADA", "AUTOR_PRIVADO");
+        central.atribuir(a.chamado().id(), "RESPONSAVEL_PRIVADO", "AUTOR_PRIVADO");
+        central.anotar(a.chamado().id(), "AUTOR_PRIVADO", "NOTA_PRIVADA");
+        central.adicionarEtiqueta(a.chamado().id(), "tag_privada", "AUTOR_PRIVADO");
+        central.abrir("OUTRO_TITULO", Chamado.Prioridade.ALTA, "Detalhe", "Rede", "Autor");
+        var antes = central.listar();
+        var texto = RelatorioHelpdesk.markdownResumo(central, LocalDate.of(2026, 11, 7));
+        assertTrue(texto.contains("| Total | 2 |"));
+        assertTrue(texto.contains("| Abertos | 1 |"));
+        assertTrue(texto.contains("| Em atendimento | 1 |"));
+        assertTrue(texto.contains("| Vencidos | 1 |"));
+        assertTrue(texto.contains("| Próximos vencimentos (2 dias corridos) | 1 |"));
+        assertTrue(texto.contains("- CRITICA: 1"));
+        assertFalse(texto.contains("PRIVAD"));
+        assertFalse(texto.contains("tag_privada"));
+        assertFalse(texto.contains("OUTRO_TITULO"));
+        assertFalse(texto.contains("| ID |"));
+        assertEquals(antes, central.listar());
+        assertTrue(RelatorioHelpdesk.markdownResumo(novaCentral(), LocalDate.of(2026, 11, 7))
+                .contains("| Próximos vencimentos (2 dias corridos) | 0 |"));
+    }
+
+    @Test
     void preservaRelatorioComChamadoResolvido() {
         var central = novaCentral();
         var ticket = central.abrir("Servidor", Chamado.Prioridade.CRITICA,
