@@ -21,7 +21,7 @@ flowchart TD
         end
         subgraph domain["Biblioteca"]
             legacy("API original<br/>HelpdeskService.java")
-            central("Chamados e histórico<br/>CentralAtendimento.java")
+            central("Chamados e auditoria pré-validada<br/>CentralAtendimento.java")
             sla("Prazos em dias úteis<br/>PoliticaSla.java")
         end
         subgraph outputs["Exportações Java"]
@@ -69,7 +69,7 @@ A rota de triagem é consultada diretamente por HTTP, não pelo painel. As expor
 
 - Abertura, atribuição e resolução de chamados com validação de entradas.
 - Prazos de SLA em dias úteis por prioridade, considerando fins de semana e feriados configuráveis.
-- Histórico imutável de eventos: abertura, atribuição, resolução, notas, etiquetas e categorias. Ao vincular um `HelpdeskService` vazio à central, a escrita passa a ser exclusiva da central, evitando alterações sem auditoria. A referência original continua disponível para consultas somente leitura; não pode ser vinculada a uma segunda central.
+- Histórico imutável de eventos: abertura, atribuição, resolução, notas, etiquetas e categorias. Ao vincular um `HelpdeskService` vazio à central, a escrita passa a ser exclusiva da central, evitando alterações sem auditoria. A referência original continua disponível para consultas somente leitura; não pode ser vinculada a uma segunda central. A central prepara o evento (e consulta o relógio) antes das mudanças; se a preparação falhar, o chamado e o histórico permanecem iguais. A abertura usa o mesmo instante para a data inicial e o primeiro evento. Operações idempotentes não exigem outro evento.
 - Busca por título e descrição; filtros por status, prioridade, responsável, categoria, etiqueta e vencimento.
 - Paginação limitada a 200 itens e ordenação por prioridade, prazo e identificador.
 - Indicadores de chamados abertos, em atendimento, resolvidos, vencidos, categorias e responsáveis.

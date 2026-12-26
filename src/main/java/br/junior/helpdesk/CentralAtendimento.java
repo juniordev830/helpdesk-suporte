@@ -182,30 +182,33 @@ public final class CentralAtendimento {
         var textoDescricao = texto(descricao, "Descrição", 2000);
         var textoCategoria = texto(categoria, "Categoria", 80);
         var textoAutor = texto(autor, "Autor", 100);
-        var data = LocalDate.now(relogio);
+        var instante = Instant.now(relogio);
+        var data = LocalDate.ofInstant(instante, relogio.getZone());
         var prazo = sla.prazo(data, prioridade);
         var chamado = service.abrir(chaveEscrita, titulo, prioridade, prazo);
         var meta = new Metadados(textoDescricao, textoCategoria, data);
         metadados.put(chamado.id(), meta);
-        registrar(chamado.id(), RegistroEvento.Tipo.ABERTURA, textoAutor, "Chamado aberto");
+        meta.historico.add(new RegistroEvento(chamado.id(), RegistroEvento.Tipo.ABERTURA,
+                textoAutor, "Chamado aberto", instante));
         return detalhe(chamado);
     }
 
     public synchronized Detalhe atribuir(int id, String responsavel, String autor) {
         var pessoa = texto(responsavel, "Responsável", 100);
         var quem = texto(autor, "Autor", 100);
+        var evento = prepararEvento(id, RegistroEvento.Tipo.ATRIBUICAO, quem, "Atribuído a " + pessoa);
         var chamado = service.atribuir(chaveEscrita, id, pessoa);
-        registrar(id, RegistroEvento.Tipo.ATRIBUICAO, quem, "Atribuído a " + pessoa);
+        registrar(evento);
         return detalhe(chamado);
     }
 
     public synchronized Detalhe resolver(int id, String autor) {
         var quem = texto(autor, "Autor", 100);
         var antes = localizar(id);
+        if (antes.status() == Chamado.Status.RESOLVIDO) return detalhe(antes);
+        var evento = prepararEvento(id, RegistroEvento.Tipo.RESOLUCAO, quem, "Chamado resolvido");
         var depois = service.resolver(chaveEscrita, id);
-        if (antes.status() != Chamado.Status.RESOLVIDO) {
-            registrar(id, RegistroEvento.Tipo.RESOLUCAO, quem, "Chamado resolvido");
-        }
+        registrar(evento);
         return detalhe(depois);
     }
 
@@ -213,7 +216,7 @@ public final class CentralAtendimento {
         var quem = texto(autor, "Autor", 100);
         var mensagem = texto(nota, "Nota", 1000);
         var chamado = localizar(id);
-        registrar(id, RegistroEvento.Tipo.NOTA, quem, mensagem);
+        registrar(prepararEvento(id, RegistroEvento.Tipo.NOTA, quem, mensagem));
         return detalhe(chamado);
     }
 
@@ -221,8 +224,11 @@ public final class CentralAtendimento {
         var quem = texto(autor, "Autor", 100);
         var tag = normalizarEtiqueta(etiqueta);
         var chamado = localizar(id);
-        if (metadados.get(id).etiquetas.add(tag)) {
-            registrar(id, RegistroEvento.Tipo.ETIQUETA_ADICIONADA, quem, tag);
+        var meta = metadados.get(id);
+        if (!meta.etiquetas.contains(tag)) {
+            var evento = prepararEvento(id, RegistroEvento.Tipo.ETIQUETA_ADICIONADA, quem, tag);
+            meta.etiquetas.add(tag);
+            registrar(evento);
         }
         return detalhe(chamado);
     }
@@ -231,8 +237,11 @@ public final class CentralAtendimento {
         var quem = texto(autor, "Autor", 100);
         var tag = normalizarEtiqueta(etiqueta);
         var chamado = localizar(id);
-        if (metadados.get(id).etiquetas.remove(tag)) {
-            registrar(id, RegistroEvento.Tipo.ETIQUETA_REMOVIDA, quem, tag);
+        var meta = metadados.get(id);
+        if (meta.etiquetas.contains(tag)) {
+            var evento = prepararEvento(id, RegistroEvento.Tipo.ETIQUETA_REMOVIDA, quem, tag);
+            meta.etiquetas.remove(tag);
+            registrar(evento);
         }
         return detalhe(chamado);
     }
@@ -243,8 +252,9 @@ public final class CentralAtendimento {
         var chamado = localizar(id);
         var meta = metadados.get(id);
         if (!meta.categoria.equals(nova)) {
+            var evento = prepararEvento(id, RegistroEvento.Tipo.CATEGORIA_ALTERADA, quem, nova);
             meta.categoria = nova;
-            registrar(id, RegistroEvento.Tipo.CATEGORIA_ALTERADA, quem, nova);
+            registrar(evento);
         }
         return detalhe(chamado);
     }
@@ -377,9 +387,13 @@ public final class CentralAtendimento {
                 meta.etiquetas, meta.historico);
     }
 
-    private void registrar(int id, RegistroEvento.Tipo tipo, String autor, String descricao) {
-        metadados.get(id).historico.add(
-                new RegistroEvento(id, tipo, autor, descricao, Instant.now(relogio)));
+    // Prepare fallible clock access and event validation before changing state.
+    private RegistroEvento prepararEvento(int id, RegistroEvento.Tipo tipo, String autor, String descricao) {
+        return new RegistroEvento(id, tipo, autor, descricao, Instant.now(relogio));
+    }
+
+    private void registrar(RegistroEvento evento) {
+        metadados.get(evento.chamadoId()).historico.add(evento);
     }
 
     static String texto(String valor, String campo, int limite) {
