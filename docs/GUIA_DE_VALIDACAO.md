@@ -38,3 +38,7 @@ A regressão injeta um relógio fictício que falha antes da preparação do eve
 ## Pesquisa e CSV por página
 
 Teste filtros inválidos com catálogo vazio e status sem correspondência. A exportação paginada deve coincidir com a pesquisa, manter proteção de fórmula, devolver somente cabeçalho quando vazia e preservar chamados/auditoria.
+
+## Relatórios Markdown
+
+Teste campos sintéticos contendo imagem/link Markdown, formatação e entidades HTML; devem permanecer texto escapado, sem alterar o chamado. Compare o resumo agregado com as métricas originais, incluindo janela de dois dias corridos e catálogo vazio. O resumo não deve listar valores de campos livres nem registros individuais. Mantenha a visão detalhada para uso local e revise ambas antes de compartilhar.

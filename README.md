@@ -288,7 +288,7 @@ O objetivo da expansão é adicionar funcionalidades e testes úteis, sem inflar
 
 ## Prazos próximos no relatório Markdown
 
-O relatório `RelatorioHelpdesk.markdown(central, hoje)` passou a incluir uma seção de **vencimentos nos próximos dois dias corridos**, além da lista de chamados que já estão vencidos. A visualização omite chamados resolvidos, ordena por prazo, escapa os títulos e nomes para impedir injeções de marcação e limita a exibição a 200 linhas, informando quando há mais registros. O cálculo de prazo continua seguindo a política de SLA em dias úteis; a janela de alerta é expressa em **dias corridos**. Novos testes verificam exclusão de chamados vencidos ou resolvidos e a formatação segura.
+O relatório `RelatorioHelpdesk.markdown(central, hoje)` passou a incluir uma seção de **vencimentos nos próximos dois dias corridos**, além da lista de chamados que já estão vencidos. A visualização omite chamados resolvidos, ordena por prazo, escapa os títulos, categorias e nomes, incluindo a sintaxe explícita de links e imagens Markdown e limita a exibição a 200 linhas, informando quando há mais registros. O cálculo de prazo continua seguindo a política de SLA em dias úteis; a janela de alerta é expressa em **dias corridos**. Novos testes verificam exclusão de chamados vencidos ou resolvidos e a formatação segura.
 
 ## Documentação para manutenção
 
@@ -299,3 +299,7 @@ O [guia de validação](docs/GUIA_DE_VALIDACAO.md) contém testes de regressão,
 Como testaria a diferença entre um chamado vencido e um chamado encerrado no prazo? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+Para consultar apenas contagens, use `RelatorioHelpdesk.markdownResumo(central, hoje)`. Este formato inclui total, situação, vencidos, quantidade de próximos vencimentos (dois dias corridos) e prioridades fixas, sem IDs, títulos, categorias, responsáveis, descrições, notas, etiquetas ou eventos individuais. Não altera chamados. A visão detalhada continua disponível e contém informações que podem ser privadas; mesmo o resumo pode revelar contagens de grupos pequenos. Revise o conteúdo antes de compartilhá-lo.
+
+Os dois relatórios mantêm o monitor da central durante a leitura de seus indicadores e seções para evitar inconsistências com mutações concorrentes da mesma instância. O relatório detalhado também neutraliza a sintaxe explícita de imagens, links e formatação presente nos campos livres. Visualizadores com extensões próprias podem transformar texto de URL em link automaticamente; não se trata de um sanitizador universal de HTML.

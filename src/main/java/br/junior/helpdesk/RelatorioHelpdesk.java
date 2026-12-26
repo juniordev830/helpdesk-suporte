@@ -1,8 +1,6 @@
 package br.junior.helpdesk;
 
 import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -13,22 +11,15 @@ public final class RelatorioHelpdesk {
     public static String markdown(CentralAtendimento central, LocalDate hoje) {
         Objects.requireNonNull(central);
         Objects.requireNonNull(hoje);
-        var metricas = central.metricas(hoje);
-        var texto = new StringBuilder();
-        texto.append("# Relatório de atendimento\n\n");
-        texto.append("Data de referência: ").append(hoje).append("\n\n");
-        texto.append("## Indicadores\n\n");
-        texto.append("| Indicador | Quantidade |\n|---|---:|\n");
-        linha(texto, "Total", metricas.total());
-        linha(texto, "Abertos", metricas.abertos());
-        linha(texto, "Em atendimento", metricas.emAtendimento());
-        linha(texto, "Resolvidos", metricas.resolvidos());
-        linha(texto, "Vencidos", metricas.vencidos());
-        texto.append("\n## Prioridades\n\n");
-        for (var prioridade : Chamado.Prioridade.values()) {
-            texto.append("- ").append(prioridade).append(": ")
-                    .append(metricas.porPrioridade().getOrDefault(prioridade, 0L)).append("\n");
+        synchronized (central) {
+            return markdownDetalhado(central, hoje);
         }
+    }
+
+    private static String markdownDetalhado(CentralAtendimento central, LocalDate hoje) {
+        var metricas = central.metricas(hoje);
+        var texto = new StringBuilder("# Relatório de atendimento\n\n");
+        indicadores(texto, metricas, hoje, null);
         texto.append("\n## Categorias\n\n");
         if (metricas.porCategoria().isEmpty()) texto.append("Nenhuma categoria cadastrada.\n");
         else grupos(texto, metricas.porCategoria());
@@ -78,6 +69,36 @@ public final class RelatorioHelpdesk {
         return texto.toString();
     }
 
+    /** Somente contagens fixas; não inclui campos livres ou registros individuais. */
+    public static String markdownResumo(CentralAtendimento central, LocalDate hoje) {
+        Objects.requireNonNull(central);
+        Objects.requireNonNull(hoje);
+        synchronized (central) {
+            var texto = new StringBuilder("# Resumo de atendimento\n\n");
+            indicadores(texto, central.metricas(hoje), hoje,
+                    central.proximosVencimentos(hoje, 2).size());
+            return texto.toString();
+        }
+    }
+
+    private static void indicadores(StringBuilder texto, CentralAtendimento.Metricas metricas,
+                                    LocalDate hoje, Integer proximos) {
+        texto.append("Data de referência: ").append(hoje).append("\n\n");
+        texto.append("## Indicadores\n\n");
+        texto.append("| Indicador | Quantidade |\n|---|---:|\n");
+        linha(texto, "Total", metricas.total());
+        linha(texto, "Abertos", metricas.abertos());
+        linha(texto, "Em atendimento", metricas.emAtendimento());
+        linha(texto, "Resolvidos", metricas.resolvidos());
+        linha(texto, "Vencidos", metricas.vencidos());
+        if (proximos != null) linha(texto, "Próximos vencimentos (2 dias corridos)", proximos);
+        texto.append("\n## Prioridades\n\n");
+        for (var prioridade : Chamado.Prioridade.values()) {
+            texto.append("- ").append(prioridade).append(": ")
+                    .append(metricas.porPrioridade().getOrDefault(prioridade, 0L)).append("\n");
+        }
+    }
+
     private static void linha(StringBuilder sb, String titulo, int valor) {
         sb.append("| ").append(titulo).append(" | ").append(valor).append(" |\n");
     }
@@ -91,7 +112,17 @@ public final class RelatorioHelpdesk {
     static String escaparMarkdown(String valor) {
         Objects.requireNonNull(valor);
         return valor.replace("\\", "\\\\")
+                .replace("&", "&amp;")
                 .replace("|", "\\|")
+                .replace("[", "\\[")
+                .replace("]", "\\]")
+                .replace("(", "\\(")
+                .replace(")", "\\)")
+                .replace("!", "\\!")
+                .replace("*", "\\*")
+                .replace("_", "\\_")
+                .replace("`", "\\`")
+                .replace("~", "\\~")
                 .replace("\r", " ")
                 .replace("\n", " ")
                 .replace("<", "&lt;")
