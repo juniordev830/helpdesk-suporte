@@ -195,6 +195,20 @@ class CentralAtendimentoTest {
     }
 
     @Test
+    void filtroInvalidoFalhaMesmoSemCandidatos() {
+        var filtro = CentralAtendimento.Filtro.todos().comStatus(Chamado.Status.RESOLVIDO);
+        var vencimentoSemData = new CentralAtendimento.Filtro(Chamado.Status.RESOLVIDO,
+                null, null, null, null, null, true, null);
+        for (var invalido : List.of(filtro.comEtiqueta("com espaço"),
+                filtro.comCategoria(" "), filtro.comResponsavel(" "), filtro.comBusca(" "), vencimentoSemData)) {
+            assertThrows(IllegalArgumentException.class, () -> central.pesquisar(invalido, 0, 10));
+        }
+        abrir("Chamado fictício", Chamado.Prioridade.ALTA);
+        assertThrows(IllegalArgumentException.class, () -> central.pesquisar(filtro.comEtiqueta("com espaço"), 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> central.pesquisar(vencimentoSemData, 0, 10));
+    }
+
+    @Test
     void filtraStatusPrioridadeCategoriaEResponsavel() {
         var id = abrir("Falha", Chamado.Prioridade.CRITICA).chamado().id();
         abrir("Solicitação", Chamado.Prioridade.BAIXA);
@@ -356,6 +370,27 @@ class CentralAtendimentoTest {
                 INSTANTE.plusSeconds(10)).isEmpty());
         assertThrows(IllegalArgumentException.class, () ->
                 central.auditoriaGlobal(INSTANTE.plusSeconds(1), INSTANTE));
+    }
+
+    @Test
+    void exportaSomentePaginaFiltradaSemAlterarChamados() {
+        abrir("Não incluir", Chamado.Prioridade.BAIXA);
+        abrir("=Teste 1", Chamado.Prioridade.ALTA);
+        abrir("Teste 2", Chamado.Prioridade.ALTA);
+        var antes = central.listar();
+        var filtro = CentralAtendimento.Filtro.todos().comPrioridade(Chamado.Prioridade.ALTA);
+        var primeira = CsvChamados.lerRelatorio(central.exportarCsv(filtro, 0, 1));
+        var segunda = CsvChamados.lerRelatorio(central.exportarCsv(filtro, 1, 1));
+        assertEquals(2, primeira.size());
+        assertEquals("2", primeira.get(1).get(0));
+        assertEquals("'=Teste 1", primeira.get(1).get(1));
+        assertEquals(2, segunda.size());
+        assertEquals("3", segunda.get(1).get(0));
+        assertEquals(List.of(CsvChamados.CABECALHO),
+                CsvChamados.lerRelatorio(central.exportarCsv(filtro, 2, 1)));
+        assertThrows(IllegalArgumentException.class, () -> central.exportarCsv(filtro.comBusca(" "), 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> central.exportarCsv(filtro, 0, 201));
+        assertEquals(antes, central.listar());
     }
 
     @Test

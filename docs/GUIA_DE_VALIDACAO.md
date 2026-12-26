@@ -34,3 +34,7 @@ Persistência e restauração de chamados ainda faltam. Não registrar dados pes
 ## Integridade do relógio de auditoria
 
 A regressão injeta um relógio fictício que falha antes da preparação do evento. Compare os snapshots completos antes/depois de atribuição, resolução, alteração de categoria, nota e etiquetas recusadas. A abertura consulta um único instante para a data local e auditoria. Operações idempotentes não consultam o relógio. Essa garantia trata falhas de preparação em memória, não persistência ou falhas fatais da JVM.
+
+## Pesquisa e CSV por página
+
+Teste filtros inválidos com catálogo vazio e status sem correspondência. A exportação paginada deve coincidir com a pesquisa, manter proteção de fórmula, devolver somente cabeçalho quando vazia e preservar chamados/auditoria.

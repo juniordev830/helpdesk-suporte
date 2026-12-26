@@ -285,7 +285,7 @@ public final class CentralAtendimento {
     }
 
     public synchronized Pagina pesquisar(Filtro filtro, int pagina, int tamanho) {
-        Objects.requireNonNull(filtro, "Filtro obrigatório");
+        validarFiltro(filtro);
         if (pagina < 0 || tamanho < 1 || tamanho > 200) {
             throw new IllegalArgumentException("Página ou tamanho inválido");
         }
@@ -348,8 +348,26 @@ public final class CentralAtendimento {
         return CsvChamados.exportar(listar());
     }
 
+    /** Exporta somente a página selecionada, com os mesmos filtros e ordem da pesquisa. */
+    public synchronized String exportarCsv(Filtro filtro, int pagina, int tamanho) {
+        return CsvChamados.exportar(pesquisar(filtro, pagina, tamanho).itens());
+    }
+
     public PoliticaSla politicaSla() {
         return sla;
+    }
+
+    private static void validarFiltro(Filtro filtro) {
+        Objects.requireNonNull(filtro, "Filtro obrigatório");
+        if (filtro.vencido() != null && filtro.hoje() == null) {
+            throw new IllegalArgumentException("Data do filtro obrigatória");
+        }
+        if (filtro.etiqueta() != null) normalizarEtiqueta(filtro.etiqueta());
+        if (filtro.responsavel() != null) texto(filtro.responsavel(), "Responsável", 100);
+        if (filtro.categoria() != null) texto(filtro.categoria(), "Categoria", 80);
+        if (filtro.busca() != null && filtro.busca().isBlank()) {
+            throw new IllegalArgumentException("Busca inválida");
+        }
     }
 
     private boolean corresponde(Detalhe d, Filtro f) {
@@ -360,10 +378,9 @@ public final class CentralAtendimento {
         if (f.categoria() != null && !igual(d.categoria(), f.categoria())) return false;
         if (f.etiqueta() != null && !d.contemEtiqueta(f.etiqueta())) return false;
         if (f.vencido() != null) {
-            if (f.hoje() == null) throw new IllegalArgumentException("Data do filtro obrigatória");
             if (d.vencidoEm(f.hoje()) != f.vencido()) return false;
         }
-        if (f.busca() != null && !f.busca().isBlank()) {
+        if (f.busca() != null) {
             var busca = f.busca().trim().toLowerCase(Locale.ROOT);
             if (!c.titulo().toLowerCase(Locale.ROOT).contains(busca)
                     && !d.descricao().toLowerCase(Locale.ROOT).contains(busca)) return false;
