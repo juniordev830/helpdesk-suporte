@@ -12,19 +12,25 @@ import java.util.StringJoiner;
 public final class CsvChamados {
     private CsvChamados() {}
 
+    private static final int MAX_DOCUMENTO = 2_000_000;
+    private static final int MAX_LINHAS = 10_000;
+    private static final int MAX_CAMPO = 100_000;
+
     public static final List<String> CABECALHO = List.of(
             "id", "titulo", "prioridade", "responsavel", "abertura", "prazo",
             "status", "categoria", "descricao", "etiquetas", "eventos");
 
     public static String exportar(List<CentralAtendimento.Detalhe> chamados) {
         Objects.requireNonNull(chamados, "Chamados obrigatórios");
+        // The exported report must be readable by lerRelatorio, including its header.
+        if (chamados.size() >= MAX_LINHAS) throw new IllegalArgumentException("Muitas linhas");
         var csv = new StringBuilder();
         csv.append(String.join(",", CABECALHO)).append("\r\n");
         for (var detalhe : chamados) {
             Objects.requireNonNull(detalhe, "Chamado nulo");
             var chamado = detalhe.chamado();
             var tags = detalhe.etiquetas().stream().sorted().toList();
-            csv.append(linha(List.of(
+            var campos = List.of(
                     Integer.toString(chamado.id()),
                     chamado.titulo(),
                     chamado.prioridade().name(),
@@ -35,8 +41,18 @@ public final class CsvChamados {
                     detalhe.categoria(),
                     detalhe.descricao(),
                     String.join(";", tags),
-                    Integer.toString(detalhe.quantidadeEventos()))));
-            csv.append("\r\n");
+                    Integer.toString(detalhe.quantidadeEventos()));
+            var linha = new StringJoiner(",");
+            for (String campo : campos) {
+                String seguro = neutralizarFormula(campo);
+                if (seguro.length() > MAX_CAMPO) throw new IllegalArgumentException("Campo muito grande");
+                linha.add(citar(seguro));
+            }
+            String registro = linha.toString();
+            if ((long) csv.length() + registro.length() + 2 > MAX_DOCUMENTO) {
+                throw new IllegalArgumentException("CSV muito grande");
+            }
+            csv.append(registro).append("\r\n");
         }
         return csv.toString();
     }
@@ -49,6 +65,10 @@ public final class CsvChamados {
     }
 
     public static String escapar(String campo) {
+        return citar(neutralizarFormula(campo));
+    }
+
+    private static String neutralizarFormula(String campo) {
         Objects.requireNonNull(campo, "Campo nulo");
         var seguro = campo;
         int i = 0;
@@ -56,6 +76,10 @@ public final class CsvChamados {
         if (i < seguro.length() && "=+-@".indexOf(seguro.charAt(i)) >= 0) {
             seguro = "'" + seguro;
         }
+        return seguro;
+    }
+
+    private static String citar(String seguro) {
         if (seguro.contains(",") || seguro.contains("\"")
                 || seguro.contains("\r") || seguro.contains("\n")) {
             return "\"" + seguro.replace("\"", "\"\"") + "\"";
@@ -69,7 +93,7 @@ public final class CsvChamados {
      */
     public static List<List<String>> ler(String csv) {
         Objects.requireNonNull(csv, "CSV obrigatório");
-        if (csv.length() > 2_000_000) throw new IllegalArgumentException("CSV muito grande");
+        if (csv.length() > MAX_DOCUMENTO) throw new IllegalArgumentException("CSV muito grande");
         var linhas = new ArrayList<List<String>>();
         var campos = new ArrayList<String>();
         var campo = new StringBuilder();
@@ -107,7 +131,7 @@ public final class CsvChamados {
                 campo.append(c);
             }
             // Limit the decoded field, including text inside quotes and escaped quotes.
-            if (campo.length() > 100_000) throw new IllegalArgumentException("Campo muito grande");
+            if (campo.length() > MAX_CAMPO) throw new IllegalArgumentException("Campo muito grande");
         }
         if (aspas) throw new IllegalArgumentException("Aspas sem fechamento");
         if (!campos.isEmpty() || campo.length() > 0 || fechado) {
@@ -124,7 +148,7 @@ public final class CsvChamados {
     }
 
     private static void adicionarLinha(List<List<String>> linhas, List<String> campos) {
-        if (linhas.size() >= 10_000) throw new IllegalArgumentException("Muitas linhas");
+        if (linhas.size() >= MAX_LINHAS) throw new IllegalArgumentException("Muitas linhas");
         linhas.add(List.copyOf(campos));
         campos.clear();
     }

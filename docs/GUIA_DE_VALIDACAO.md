@@ -37,7 +37,7 @@ A regressão injeta um relógio fictício que falha antes da preparação do eve
 
 ## Pesquisa e CSV por página
 
-Teste filtros inválidos com catálogo vazio e status sem correspondência. A exportação paginada deve coincidir com a pesquisa, manter proteção de fórmula, devolver somente cabeçalho quando vazia e preservar chamados/auditoria.
+Teste filtros inválidos com catálogo vazio e status sem correspondência. A exportação integral e paginada recusa documentos acima de 2 milhões de unidades UTF-16, campos decodificados acima de 100 mil após neutralização de fórmulas e mais de 10 mil linhas incluindo cabeçalho; teste limites e preserve o catálogo. A exportação paginada deve coincidir com a pesquisa, manter proteção de fórmula, devolver somente cabeçalho quando vazia e preservar chamados/auditoria.
 
 ## Relatórios Markdown
 

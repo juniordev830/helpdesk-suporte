@@ -97,4 +97,54 @@ class CsvChamadosTest {
         assertThrows(NullPointerException.class, () -> CsvChamados.ler(null));
         assertThrows(NullPointerException.class, () -> CsvChamados.exportar(null));
     }
+
+    private CentralAtendimento centralComTitulo(String titulo) {
+        var central = new CentralAtendimento(
+                java.time.Clock.fixed(java.time.Instant.parse("2026-11-06T12:00:00Z"),
+                        java.time.ZoneOffset.UTC), PoliticaSla.padrao());
+        central.abrir(titulo, Chamado.Prioridade.BAIXA, "Descrição fictícia",
+                "Categoria fictícia", "Autor fictício");
+        return central;
+    }
+
+    @Test
+    void exportacaoGaranteLimiteDoCampoDecodificadoInclusivePrefixoSeguro() {
+        var central = centralComTitulo("=" + "x".repeat(99_998));
+        var dados = CsvChamados.lerRelatorio(central.exportarCsv());
+        assertEquals(100_000, dados.get(1).get(1).length());
+        var grande = centralComTitulo("=" + "x".repeat(99_999));
+        var antes = grande.listar();
+        assertThrows(IllegalArgumentException.class, grande::exportarCsv);
+        assertThrows(IllegalArgumentException.class, () ->
+                grande.exportarCsv(CentralAtendimento.Filtro.todos(), 0, 1));
+        assertEquals(antes, grande.listar());
+    }
+
+    @Test
+    void exportacaoGaranteLimiteDeLinhasIncluindoCabecalho() {
+        var detalhe = centralComTitulo("Exemplo").listar().get(0);
+        assertEquals(10_000, CsvChamados.lerRelatorio(
+                CsvChamados.exportar(java.util.Collections.nCopies(9_999, detalhe))).size());
+        assertThrows(IllegalArgumentException.class, () ->
+                CsvChamados.exportar(java.util.Collections.nCopies(10_000, detalhe)));
+    }
+
+    @Test
+    void exportacaoGaranteLimiteDoDocumentoIncluindoAspasECrlf() {
+        var detalhe = centralComTitulo("a," + "x".repeat(99_990)).listar().get(0);
+        var registros = new java.util.ArrayList<>(java.util.Collections.nCopies(19, detalhe));
+        var prefixo = CsvChamados.exportar(registros);
+        assertEquals(20, CsvChamados.lerRelatorio(prefixo).size());
+        var curto = centralComTitulo("x").listar().get(0);
+        int fixo = CsvChamados.exportar(List.of(curto)).length()
+                - CsvChamados.exportar(List.of()).length() - 1;
+        int restante = 2_000_000 - prefixo.length() - fixo;
+        assertTrue(restante > 0 && restante < 100_000);
+        registros.add(centralComTitulo("x".repeat(restante)).listar().get(0));
+        var noLimite = CsvChamados.exportar(registros);
+        assertEquals(2_000_000, noLimite.length());
+        assertEquals(21, CsvChamados.lerRelatorio(noLimite).size());
+        registros.set(19, centralComTitulo("x".repeat(restante + 1)).listar().get(0));
+        assertThrows(IllegalArgumentException.class, () -> CsvChamados.exportar(registros));
+    }
 }
