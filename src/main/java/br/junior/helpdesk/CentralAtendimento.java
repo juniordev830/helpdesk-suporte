@@ -406,7 +406,14 @@ public final class CentralAtendimento {
 
     // Prepare fallible clock access and event validation before changing state.
     private RegistroEvento prepararEvento(int id, RegistroEvento.Tipo tipo, String autor, String descricao) {
-        return new RegistroEvento(id, tipo, autor, descricao, Instant.now(relogio));
+        var meta = metadados.get(id);
+        if (meta == null) throw new IllegalArgumentException("Chamado não encontrado: " + id);
+        var instante = Instant.now(relogio);
+        var anterior = meta.historico.get(meta.historico.size() - 1).instante();
+        if (instante.isBefore(anterior)) {
+            throw new IllegalStateException("Relógio anterior ao último evento do chamado");
+        }
+        return new RegistroEvento(id, tipo, autor, descricao, instante);
     }
 
     private void registrar(RegistroEvento evento) {

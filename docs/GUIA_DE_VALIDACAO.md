@@ -46,3 +46,5 @@ Teste campos sintéticos contendo imagem/link Markdown, formatação e entidades
 ### Validação após normalização
 
 Os testes de domínio cobrem valores que se tornam vazios após a normalização (`trim`), inclusive na abertura, autor do primeiro evento, atribuição, nota, categoria e busca. As operações inválidas preservam o estado, a sequência de identificadores e o histórico; consultas e exportações com busca inválida são recusadas. Textos legítimos e a representação segura de controles em relatórios continuam suportados.
+
+- Com relógio fictício, registrar um evento e retroceder um segundo: atribuição, resolução, etiquetas, categoria e nota devem falhar antes de alterar o chamado ou auditoria; operações sem efeito continuam idempotentes, instantes iguais são aceitos e a operação volta a funcionar com instante posterior.
