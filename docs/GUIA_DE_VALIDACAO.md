@@ -42,3 +42,7 @@ Teste filtros inválidos com catálogo vazio e status sem correspondência. A ex
 ## Relatórios Markdown
 
 Teste campos sintéticos contendo imagem/link Markdown, formatação e entidades HTML; devem permanecer texto escapado, sem alterar o chamado. Controles de terminal e direcionais explícitos devem aparecer como U+XXXX; o relatório não deve emitir esses caracteres literalmente. Texto RTL normal e emoji com ZWJ continuam legíveis. Compare o resumo agregado com as métricas originais, incluindo janela de dois dias corridos e catálogo vazio. O resumo não deve listar valores de campos livres nem registros individuais. Mantenha a visão detalhada para uso local e revise ambas antes de compartilhar.
+
+### Validação após normalização
+
+Os testes de domínio cobrem valores que se tornam vazios após a normalização (`trim`), inclusive na abertura, autor do primeiro evento, atribuição, nota, categoria e busca. As operações inválidas preservam o estado, a sequência de identificadores e o histórico; consultas e exportações com busca inválida são recusadas. Textos legítimos e a representação segura de controles em relatórios continuam suportados.

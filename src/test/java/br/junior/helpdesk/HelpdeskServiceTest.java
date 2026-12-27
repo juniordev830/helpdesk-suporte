@@ -26,6 +26,19 @@ class HelpdeskServiceTest {
     }
 
     @Test
+    void camposVaziosDepoisDeTrimNaoCriamEstadoInconsistente() {
+        var service = new HelpdeskService();
+        var prazo = LocalDate.of(2026, 11, 2);
+        var invalido = "\u0000 \u0007";
+        assertThrows(IllegalArgumentException.class, () -> service.abrir(invalido, Chamado.Prioridade.MEDIA, prazo));
+        assertTrue(service.listar().isEmpty());
+        var chamado = service.abrir("Fictício", Chamado.Prioridade.MEDIA, prazo);
+        assertEquals(1, chamado.id());
+        assertThrows(IllegalArgumentException.class, () -> service.atribuir(chamado.id(), invalido));
+        assertEquals(List.of(chamado), service.listar());
+    }
+
+    @Test
     void acompanhaResponsavelStatusEPrazo() {
         var service = new HelpdeskService();
         var chamado = service.abrir("VPN indisponível", Chamado.Prioridade.ALTA, LocalDate.of(2026, 11, 2));

@@ -81,6 +81,39 @@ class CentralAtendimentoTest {
     }
 
     @Test
+    void autorVazioDepoisDeTrimNaoDeixaChamadoSemPrimeiroEvento() {
+        assertThrows(IllegalArgumentException.class, () -> central.abrir("Fictício", Chamado.Prioridade.MEDIA,
+                "Descrição", "Categoria", "\u0000\u0007"));
+        assertTrue(central.listar().isEmpty());
+        var valido = abrir("Fictício", Chamado.Prioridade.MEDIA);
+        assertEquals(1, valido.chamado().id());
+        assertEquals(1, valido.quantidadeEventos());
+    }
+
+    @Test
+    void textoVazioDepoisDeNormalizarNaoCorrompeAberturaOuAuditoria() {
+        var invalido = "\u0000 \u0007";
+        for (var operacao : List.<Runnable>of(
+                () -> central.abrir(invalido, Chamado.Prioridade.ALTA, "Descrição", "Categoria", "Autor"),
+                () -> central.abrir("Chamado", Chamado.Prioridade.ALTA, invalido, "Categoria", "Autor"),
+                () -> central.abrir("Chamado", Chamado.Prioridade.ALTA, "Descrição", invalido, "Autor"),
+                () -> central.abrir("Chamado", Chamado.Prioridade.ALTA, "Descrição", "Categoria", invalido))) {
+            assertThrows(IllegalArgumentException.class, operacao::run);
+            assertTrue(central.listar().isEmpty());
+        }
+        var detalhe = abrir("Chamado fictício", Chamado.Prioridade.ALTA);
+        assertEquals(1, detalhe.chamado().id());
+        assertEquals(1, detalhe.quantidadeEventos());
+        assertThrows(IllegalArgumentException.class, () -> central.atribuir(1, invalido, "Autor"));
+        assertThrows(IllegalArgumentException.class, () -> central.anotar(1, "Autor", invalido));
+        assertThrows(IllegalArgumentException.class, () -> central.alterarCategoria(1, invalido, "Autor"));
+        assertThrows(IllegalArgumentException.class, () -> central.pesquisar(CentralAtendimento.Filtro.todos().comBusca(invalido), 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> central.exportarCsv(CentralAtendimento.Filtro.todos().comBusca(invalido), 0, 10));
+        assertEquals(detalhe, central.consultar(1));
+        assertEquals(1, central.auditoria(1).size());
+    }
+
+    @Test
     void proximosVencimentosAceitamJanelaAlemDaUltimaData() {
         abrir("Chamado histórico", Chamado.Prioridade.ALTA);
         assertTrue(central.proximosVencimentos(LocalDate.MAX.minusDays(1), 2).isEmpty());
