@@ -12,12 +12,12 @@ public record Chamado(
         Status status) {
     public Chamado {
         if (id <= 0) throw new IllegalArgumentException("Id deve ser positivo");
-        if (titulo == null || titulo.isBlank()) throw new IllegalArgumentException("Título obrigatório");
+        if (titulo == null || titulo.trim().isBlank()) throw new IllegalArgumentException("Título obrigatório");
         Objects.requireNonNull(prioridade, "Prioridade obrigatória");
         Objects.requireNonNull(prazo, "Prazo obrigatório");
         Objects.requireNonNull(status, "Status obrigatório");
         titulo = titulo.trim();
-        if (responsavel != null && responsavel.isBlank()) responsavel = null;
+        if (responsavel != null && responsavel.trim().isBlank()) responsavel = null;
     }
 
     public static Chamado abrir(int id, String titulo, Prioridade prioridade, LocalDate prazo) {
@@ -25,7 +25,7 @@ public record Chamado(
     }
 
     public Chamado atribuir(String pessoa) {
-        if (pessoa == null || pessoa.isBlank()) throw new IllegalArgumentException("Responsável obrigatório");
+        if (pessoa == null || pessoa.trim().isBlank()) throw new IllegalArgumentException("Responsável obrigatório");
         if (status == Status.RESOLVIDO) throw new IllegalStateException("Chamado resolvido não pode ser atribuído");
         return new Chamado(id, titulo, prioridade, pessoa.trim(), prazo, Status.EM_ATENDIMENTO);
     }

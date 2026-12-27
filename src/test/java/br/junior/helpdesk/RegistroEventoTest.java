@@ -27,6 +27,15 @@ class RegistroEventoTest {
     }
 
     @Test
+    void rejeitaTextoVazioDepoisDeTrim() {
+        var invalido = "\u0000 \u0007";
+        assertThrows(IllegalArgumentException.class, () ->
+                new RegistroEvento(1, RegistroEvento.Tipo.NOTA, invalido, "ok", AGORA));
+        assertThrows(IllegalArgumentException.class, () ->
+                new RegistroEvento(1, RegistroEvento.Tipo.NOTA, "Autor", invalido, AGORA));
+    }
+
+    @Test
     void rejeitaDadosInvalidos() {
         assertThrows(IllegalArgumentException.class, () ->
                 new RegistroEvento(0, RegistroEvento.Tipo.NOTA, "Ana", "ok", AGORA));

@@ -365,7 +365,7 @@ public final class CentralAtendimento {
         if (filtro.etiqueta() != null) normalizarEtiqueta(filtro.etiqueta());
         if (filtro.responsavel() != null) texto(filtro.responsavel(), "Responsável", 100);
         if (filtro.categoria() != null) texto(filtro.categoria(), "Categoria", 80);
-        if (filtro.busca() != null && filtro.busca().isBlank()) {
+        if (filtro.busca() != null && filtro.busca().trim().isBlank()) {
             throw new IllegalArgumentException("Busca inválida");
         }
     }
@@ -414,10 +414,11 @@ public final class CentralAtendimento {
     }
 
     static String texto(String valor, String campo, int limite) {
-        if (valor == null || valor.isBlank() || valor.trim().length() > limite) {
+        var normalizado = valor == null ? null : valor.trim();
+        if (normalizado == null || normalizado.isBlank() || normalizado.length() > limite) {
             throw new IllegalArgumentException(campo + " inválido");
         }
-        return valor.trim();
+        return normalizado;
     }
 
     static String normalizarEtiqueta(String etiqueta) {
