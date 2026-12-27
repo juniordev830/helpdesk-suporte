@@ -66,6 +66,22 @@ class RelatorioHelpdeskTest {
     }
 
     @Test
+    void relatorioNaoEmiteControlesDeTerminalOuDirecionalidade() {
+        var central = novaCentral();
+        var detalhe = central.abrir("Falha \u001b[31m\u202eXYZ", Chamado.Prioridade.CRITICA,
+                "Descrição fictícia", "Rede\u0085Fictícia", "Autor fictício");
+        central.atribuir(detalhe.chamado().id(), "Equipe\u0007Fictícia", "Autor fictício");
+        var antes = central.listar();
+        var texto = RelatorioHelpdesk.markdown(central, LocalDate.of(2026, 11, 6));
+        for (int codigo : new int[]{0x1b, 0x202e, 0x85, 7}) {
+            assertFalse(texto.codePoints().anyMatch(ponto -> ponto == codigo));
+            assertTrue(texto.contains(String.format("U+%04X", codigo)));
+        }
+        assertEquals(antes, central.listar()); // O relatório não modifica o cadastro.
+        assertEquals("العربية 👩‍💻", RelatorioHelpdesk.escaparMarkdown("العربية 👩‍💻"));
+    }
+
+    @Test
     void resumoCompartilhavelOmiteCamposDosChamados() {
         var central = novaCentral();
         var a = central.abrir("TITULO_PRIVADO", Chamado.Prioridade.CRITICA,
