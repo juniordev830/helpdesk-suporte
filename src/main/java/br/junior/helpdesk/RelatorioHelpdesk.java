@@ -109,9 +109,29 @@ public final class RelatorioHelpdesk {
                         .append(": ").append(e.getValue()).append("\n"));
     }
 
+    // Keep ordinary Unicode, including RTL text and emoji joiners. Only
+    // explicit visual direction controls, terminal controls and separators
+    // are made visible; the underlying ticket remains unchanged.
+    private static String visivelEmLinha(String valor) {
+        var resultado = new StringBuilder();
+        valor.codePoints().forEach(ponto -> {
+            if (ponto == '\r' || ponto == '\n') {
+                resultado.append(' ');
+            } else if (Character.isISOControl(ponto) || ponto == 0x2028 || ponto == 0x2029
+                    || ponto == 0x061c || ponto == 0x200e || ponto == 0x200f
+                    || (ponto >= 0x202a && ponto <= 0x202e)
+                    || (ponto >= 0x2066 && ponto <= 0x2069)) {
+                resultado.append(String.format(java.util.Locale.ROOT, "U+%04X", ponto));
+            } else {
+                resultado.appendCodePoint(ponto);
+            }
+        });
+        return resultado.toString();
+    }
+
     static String escaparMarkdown(String valor) {
         Objects.requireNonNull(valor);
-        return valor.replace("\\", "\\\\")
+        return visivelEmLinha(valor).replace("\\", "\\\\")
                 .replace("&", "&amp;")
                 .replace("|", "\\|")
                 .replace("[", "\\[")
@@ -123,8 +143,6 @@ public final class RelatorioHelpdesk {
                 .replace("_", "\\_")
                 .replace("`", "\\`")
                 .replace("~", "\\~")
-                .replace("\r", " ")
-                .replace("\n", " ")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;");
     }

@@ -26,7 +26,7 @@ flowchart TD
         end
         subgraph outputs["Exportações Java"]
             csv("CSV com limites de leitura e exportação<br/>CsvChamados.java")
-            markdown("Relatório Markdown<br/>RelatorioHelpdesk.java")
+            markdown("Relatório Markdown · controles visíveis<br/>RelatorioHelpdesk.java")
         end
         subgraph build["Empacotamento separado do runtime"]
             candidate("ZIP de fontes e SHA-256<br/>scripts/package_candidate.py")
@@ -74,7 +74,7 @@ A rota de triagem é consultada diretamente por HTTP, não pelo painel. As expor
 - Paginação limitada a 200 itens e ordenação por prioridade, prazo e identificador.
 - Indicadores de chamados abertos, em atendimento, resolvidos, vencidos, categorias e responsáveis.
 - Exportação CSV com neutralização de fórmulas de planilhas e parser CSV com limites de segurança: 2 milhões de unidades UTF-16 no documento, 10 mil linhas, 100 colunas e 100 mil unidades UTF-16 por campo decodificado, com ou sem aspas. Os mesmos limites se aplicam à exportação, incluindo cabeçalho, aspas, CRLF e prefixo de proteção de fórmulas; use filtros/paginação para reduzir relatórios grandes.
-- Relatório Markdown de atendimento com escape de texto não confiável.
+- Relatório Markdown de atendimento com escape de texto não confiável e representação visível de controles de terminal, direcionalidade explícita e separadores Unicode, sem modificar o cadastro original.
 - Testes automatizados de fluxos normais, entradas inválidas, limites, imutabilidade e relatórios.
 
 ## Requisitos e execução
@@ -288,7 +288,7 @@ O objetivo da expansão é adicionar funcionalidades e testes úteis, sem inflar
 
 ## Prazos próximos no relatório Markdown
 
-O relatório `RelatorioHelpdesk.markdown(central, hoje)` passou a incluir uma seção de **vencimentos nos próximos dois dias corridos**, além da lista de chamados que já estão vencidos. A visualização omite chamados resolvidos, ordena por prazo, escapa os títulos, categorias e nomes, incluindo a sintaxe explícita de links e imagens Markdown e limita a exibição a 200 linhas, informando quando há mais registros. O cálculo de prazo continua seguindo a política de SLA em dias úteis; a janela de alerta é expressa em **dias corridos**. Novos testes verificam exclusão de chamados vencidos ou resolvidos e a formatação segura.
+O relatório `RelatorioHelpdesk.markdown(central, hoje)` passou a incluir uma seção de **vencimentos nos próximos dois dias corridos**, além da lista de chamados que já estão vencidos. A visualização omite chamados resolvidos, ordena por prazo, escapa os títulos, categorias e nomes, incluindo a sintaxe explícita de links e imagens Markdown e limita a exibição a 200 linhas, informando quando há mais registros. O cálculo de prazo continua seguindo a política de SLA em dias úteis; a janela de alerta é expressa em **dias corridos**. Novos testes verificam exclusão de chamados vencidos ou resolvidos e a formatação segura. Controles C0/C1 (exceto CR/LF, substituídos por espaço), separadores U+2028/U+2029 e controles explícitos de direcionalidade são exibidos como códigos U+XXXX. Texto RTL normal, acentos e emoji com ZWJ são preservados; essa proteção vale para o relatório Markdown, não altera os registros nem substitui revisão antes de compartilhar.
 
 ## Documentação para manutenção
 
