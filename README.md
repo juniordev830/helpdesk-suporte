@@ -25,7 +25,7 @@ flowchart TD
             sla("Prazos em dias úteis<br/>PoliticaSla.java")
         end
         subgraph outputs["Exportações Java"]
-            csv("Chamados em CSV<br/>CsvChamados.java")
+            csv("CSV com limites de leitura e exportação<br/>CsvChamados.java")
             markdown("Relatório Markdown<br/>RelatorioHelpdesk.java")
         end
         subgraph build["Empacotamento separado do runtime"]
@@ -73,7 +73,7 @@ A rota de triagem é consultada diretamente por HTTP, não pelo painel. As expor
 - Busca por título e descrição; filtros por status, prioridade, responsável, categoria, etiqueta e vencimento.
 - Paginação limitada a 200 itens e ordenação por prioridade, prazo e identificador.
 - Indicadores de chamados abertos, em atendimento, resolvidos, vencidos, categorias e responsáveis.
-- Exportação CSV com neutralização de fórmulas de planilhas e parser CSV com limites de segurança: 2 milhões de unidades UTF-16 no documento, 10 mil linhas, 100 colunas e 100 mil unidades UTF-16 por campo decodificado, com ou sem aspas.
+- Exportação CSV com neutralização de fórmulas de planilhas e parser CSV com limites de segurança: 2 milhões de unidades UTF-16 no documento, 10 mil linhas, 100 colunas e 100 mil unidades UTF-16 por campo decodificado, com ou sem aspas. Os mesmos limites se aplicam à exportação, incluindo cabeçalho, aspas, CRLF e prefixo de proteção de fórmulas; use filtros/paginação para reduzir relatórios grandes.
 - Relatório Markdown de atendimento com escape de texto não confiável.
 - Testes automatizados de fluxos normais, entradas inválidas, limites, imutabilidade e relatórios.
 
@@ -248,7 +248,7 @@ String csv = central.exportarCsv(filtro, 0, 20);
 
 As páginas começam em zero e aceitam de 1 a 200 itens. A ordem é por
 prioridade decrescente, prazo e ID; uma página vazia contém somente o
-cabeçalho. A consulta não modifica chamados nem eventos. Os filtros são
+cabeçalho. A exportação recusa um resultado que exceda os limites do parser, sem truncar campos nem modificar chamados. A paginação pode reduzir o tamanho total, mas não reduz um campo individual. A consulta não modifica chamados nem eventos. Os filtros são
 validados antes de percorrer os registros, inclusive quando não há
 correspondências: omita um filtro de texto com `null`, não com texto
 vazio; etiqueta inválida e filtro de vencimento sem data são recusados.
