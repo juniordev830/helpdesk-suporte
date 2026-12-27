@@ -29,6 +29,7 @@ class CentralAtendimentoTest {
     private static final class RelogioFalhavel extends Clock {
         private boolean falhar;
         private int leituras;
+        private Instant agora = INSTANTE;
         @Override public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
         @Override public Clock withZone(java.time.ZoneId zona) {
             throw new UnsupportedOperationException();
@@ -36,7 +37,7 @@ class CentralAtendimentoTest {
         @Override public Instant instant() {
             leituras++;
             if (falhar) throw new IllegalStateException("Relógio indisponível");
-            return INSTANTE;
+            return agora;
         }
     }
 
@@ -78,6 +79,41 @@ class CentralAtendimentoTest {
         assertEquals(antes.quantidadeEventos() + 1, central.auditoria(id).size());
         relogio.falhar = true;
         assertEquals(Chamado.Status.RESOLVIDO, central.resolver(id, "Operador").chamado().status());
+    }
+
+    @Test
+    void relogioRetrocedidoNaoDesordenaHistoricoNemAlteraChamado() {
+        var relogio = new RelogioFalhavel();
+        central = new CentralAtendimento(relogio, PoliticaSla.padrao());
+        var id = abrir("Chamado fictício", Chamado.Prioridade.ALTA).chamado().id();
+        relogio.agora = INSTANTE.plusSeconds(60);
+        central.atribuir(id, "Pessoa fictícia", "Operador");
+        central.adicionarEtiqueta(id, "rede", "Operador");
+        var antes = central.consultar(id);
+
+        relogio.agora = INSTANTE.plusSeconds(59);
+        for (var operacao : List.<Runnable>of(
+                () -> central.atribuir(id, "Outra pessoa", "Operador"),
+                () -> central.resolver(id, "Operador"),
+                () -> central.adicionarEtiqueta(id, "outro", "Operador"),
+                () -> central.removerEtiqueta(id, "rede", "Operador"),
+                () -> central.alterarCategoria(id, "Outra", "Operador"),
+                () -> central.anotar(id, "Operador", "Nota fictícia"))) {
+            assertThrows(IllegalStateException.class, operacao::run);
+            assertEquals(antes, central.consultar(id));
+            assertEquals(antes.historico(), central.auditoria(id));
+        }
+        // No-op operations retain their existing idempotent behavior.
+        assertEquals(antes, central.adicionarEtiqueta(id, "rede", "Operador"));
+        assertEquals(antes, central.removerEtiqueta(id, "ausente", "Operador"));
+        assertEquals(antes, central.alterarCategoria(id, "Acesso", "Operador"));
+        relogio.agora = INSTANTE.plusSeconds(60);
+        assertEquals(antes.quantidadeEventos() + 1,
+                central.anotar(id, "Operador", "Mesmo instante").quantidadeEventos());
+        relogio.agora = INSTANTE.plusSeconds(61);
+        var depois = central.resolver(id, "Operador");
+        assertEquals(relogio.agora, depois.ultimaAlteracao());
+        assertEquals(Chamado.Status.RESOLVIDO, depois.chamado().status());
     }
 
     @Test
