@@ -11,6 +11,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "1.0.0-SNAPSHOT"
+MAX_SOURCE_BYTES = 2 * 1024 * 1024
 # Deliberate allowlist: no generated files, credentials, project history, or data.
 FILES = (
     '.dockerignore',
@@ -64,25 +65,65 @@ MANIFEST = "MANIFEST.json"
 FIXED_TIME = (2026, 12, 25, 0, 0, 0)
 
 
-def read_source(root: Path, name: str) -> bytes:
-    source = root / name
-    before = source.lstat()
-    if (source.resolve(strict=True) != source
-            or not stat.S_ISREG(before.st_mode) or before.st_nlink != 1):
+def fingerprint(info: os.stat_result, *, mixed: bool = False) -> tuple[int, ...]:
+    # Windows may report creation time in path stat and change time in fstat.
+    # Compare creation time across APIs when present, ctime within each API.
+    timestamp = getattr(info, "st_birthtime_ns", info.st_ctime_ns) if mixed else info.st_ctime_ns
+    return (info.st_dev, info.st_ino, info.st_nlink, info.st_size,
+            info.st_mtime_ns, timestamp)
+
+
+def check_source(info: os.stat_result, name: str) -> None:
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
         raise ValueError(f"Fonte regular sem alias obrigatória: {name}")
+    if info.st_size > MAX_SOURCE_BYTES:
+        raise ValueError(f"Fonte excede 2 MiB: {name}")
+
+
+def source_stat(source: Path, name: str) -> os.stat_result:
+    before = source.lstat()
+    if source.resolve(strict=True) != source:
+        raise ValueError(f"Fonte regular sem alias obrigatória: {name}")
+    check_source(before, name)
+    return before
+
+
+def read_source(root: Path, name: str) -> tuple[bytes, os.stat_result]:
+    source = root / name
+    before = source_stat(source, name)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     flags |= getattr(os, "O_BINARY", 0)
     with os.fdopen(os.open(source, flags), "rb") as stream:
         opened = os.fstat(stream.fileno())
-        if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1
-                or not os.path.samestat(before, opened)):
+        check_source(opened, name)
+        if fingerprint(before, mixed=True) != fingerprint(opened, mixed=True):
             raise ValueError(f"Fonte alterada durante abertura: {name}")
-        return stream.read()
+        data = stream.read(min(opened.st_size + 1, MAX_SOURCE_BYTES + 1))
+        if len(data) > MAX_SOURCE_BYTES:
+            raise ValueError(f"Fonte excede 2 MiB: {name}")
+        after = os.fstat(stream.fileno())
+        current = source_stat(source, name)
+        if (len(data) != opened.st_size
+                or fingerprint(opened) != fingerprint(after)
+                or fingerprint(before) != fingerprint(current)
+                or fingerprint(after, mixed=True) != fingerprint(current, mixed=True)
+                or opened.st_mode != after.st_mode or before.st_mode != current.st_mode):
+            raise ValueError(f"Fonte alterada durante leitura: {name}")
+    return data, before
 
 
 def build(destination: Path, root: Path = ROOT) -> None:
     root = root.resolve(strict=True)
-    entries = {name: read_source(root, name) for name in FILES}
+    entries = {}
+    sources = {}
+    for name in FILES:
+        entries[name], sources[name] = read_source(root, name)
+    # Recheck earlier sources before publication, not just the current file.
+    for name, before in sources.items():
+        current = source_stat(root / name, name)
+        if fingerprint(before) != fingerprint(current) or before.st_mode != current.st_mode:
+            raise ValueError(f"Fonte alterada durante coleta: {name}")
     entries[MANIFEST] = (
         json.dumps({
             "version": VERSION,

@@ -284,6 +284,63 @@ public final class CentralAtendimento {
                 .toList();
     }
 
+    /** Contagens de eventos terminais e iniciais no intervalo, não saldo histórico. */
+    public record Fluxo(long aberturas, long resolucoes) {}
+
+    /**
+     * Conta aberturas e resoluções pelos instantes efetivos dos eventos, inclusive
+     * nas duas extremidades. Não expõe autores, títulos, IDs ou notas.
+     */
+    public synchronized Fluxo resumoFluxo(Instant inicio, Instant fim) {
+        Objects.requireNonNull(inicio, "Início obrigatório");
+        Objects.requireNonNull(fim, "Fim obrigatório");
+        if (fim.isBefore(inicio)) throw new IllegalArgumentException("Intervalo inválido");
+        long aberturas = 0;
+        long resolucoes = 0;
+        for (var meta : metadados.values()) {
+            for (var evento : meta.historico) {
+                if (evento.instante().isBefore(inicio) || evento.instante().isAfter(fim)) continue;
+                if (evento.tipo() == RegistroEvento.Tipo.ABERTURA) aberturas++;
+                else if (evento.tipo() == RegistroEvento.Tipo.RESOLUCAO) resolucoes++;
+            }
+        }
+        return new Fluxo(aberturas, resolucoes);
+    }
+
+    /** Contagens de estados do ciclo de vida, sem identificação de chamados. */
+    public record Situacao(long abertos, long emAtendimento, long resolvidos) {}
+
+    /**
+     * Reconstrói o estado registrado de cada chamado até o instante inclusivo.
+     * Eventos de um chamado são cronológicos; empates seguem a ordem de registro.
+     * Chamados ainda não abertos não contam. Não prevê eventos futuros.
+     */
+    public synchronized Situacao resumoSituacaoEm(Instant referencia) {
+        Objects.requireNonNull(referencia, "Referência obrigatória");
+        long abertos = 0;
+        long emAtendimento = 0;
+        long resolvidos = 0;
+        for (var meta : metadados.values()) {
+            Chamado.Status estado = null;
+            for (var evento : meta.historico) {
+                if (evento.instante().isAfter(referencia)) break;
+                switch (evento.tipo()) {
+                    case ABERTURA -> estado = Chamado.Status.ABERTO;
+                    case ATRIBUICAO -> estado = Chamado.Status.EM_ATENDIMENTO;
+                    case RESOLUCAO -> estado = Chamado.Status.RESOLVIDO;
+                    default -> { /* Anotações não alteram o estado. */ }
+                }
+            }
+            if (estado == null) continue;
+            switch (estado) {
+                case ABERTO -> abertos++;
+                case EM_ATENDIMENTO -> emAtendimento++;
+                case RESOLVIDO -> resolvidos++;
+            }
+        }
+        return new Situacao(abertos, emAtendimento, resolvidos);
+    }
+
     public synchronized Pagina pesquisar(Filtro filtro, int pagina, int tamanho) {
         validarFiltro(filtro);
         if (pagina < 0 || tamanho < 1 || tamanho > 200) {
@@ -324,6 +381,29 @@ public final class CentralAtendimento {
                 .filter(d -> ChronoUnit.DAYS.between(hoje, d.chamado().prazo()) <= dias)
                 .sorted(Comparator.comparing(d -> d.chamado().prazo()))
                 .toList();
+    }
+
+    /** Contagens mutuamente exclusivas de chamados ainda pendentes. */
+    public record Prazos(int vencidos, int hoje, int proximos, int posteriores) {}
+
+    /** Retrato atual por prioridade, sem dados individuais ou alteração de estado. */
+    public synchronized Map<Chamado.Prioridade, Prazos> resumoPrazos(LocalDate hoje, int dias) {
+        Objects.requireNonNull(hoje, "Data obrigatória");
+        if (dias < 0 || dias > 365) throw new IllegalArgumentException("Janela inválida");
+        var contagens = new EnumMap<Chamado.Prioridade, int[]>(Chamado.Prioridade.class);
+        for (var prioridade : Chamado.Prioridade.values()) {
+            contagens.put(prioridade, new int[4]);
+        }
+        for (var chamado : service.listar()) {
+            if (chamado.status() == Chamado.Status.RESOLVIDO) continue;
+            long restante = ChronoUnit.DAYS.between(hoje, chamado.prazo());
+            int faixa = restante < 0 ? 0 : restante == 0 ? 1 : restante <= dias ? 2 : 3;
+            contagens.get(chamado.prioridade())[faixa]++;
+        }
+        var resumo = new EnumMap<Chamado.Prioridade, Prazos>(Chamado.Prioridade.class);
+        contagens.forEach((prioridade, c) ->
+                resumo.put(prioridade, new Prazos(c[0], c[1], c[2], c[3])));
+        return Map.copyOf(resumo);
     }
 
     public synchronized Metricas metricas(LocalDate hoje) {
