@@ -41,7 +41,7 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_verificar_runtime.py'
           python3 scripts/verificar_runtime.py target/helpdesk-suporte-1.0.0-SNAPSHOT-demo.jar
           actual=$(java --class-path target/helpdesk-suporte-1.0.0-SNAPSHOT.jar examples/PrimeiroChamado.java)
-          expected=$(printf '%s\n' 'Prazo: 2026-01-06' 'Pendentes antes de resolver: 1' 'Pendentes após resolver: 0' 'Eventos de auditoria: 3')
+          expected=$(printf '%s\n' 'Prazo: 2026-01-06' 'Pendentes antes de resolver: 1' 'Alta, próximos dois dias: 1' 'Pendentes após resolver: 0' 'Eventos de auditoria: 3' 'Fluxo: 1 abertura, 1 resolução' 'Situação registrada: 1 resolvido')
           test "$actual" = "$expected"
 
   painel:
