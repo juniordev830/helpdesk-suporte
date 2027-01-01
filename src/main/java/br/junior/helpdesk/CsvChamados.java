@@ -72,7 +72,14 @@ public final class CsvChamados {
         Objects.requireNonNull(campo, "Campo nulo");
         var seguro = campo;
         int i = 0;
-        while (i < seguro.length() && Character.isWhitespace(seguro.charAt(i))) i++;
+        // Some spreadsheet importers may ignore a BOM or non-breaking spaces.
+        // Inspect the first significant code point without removing any text.
+        while (i < seguro.length()) {
+            int ponto = seguro.codePointAt(i);
+            if (ponto != 0xFEFF && !Character.isWhitespace(ponto)
+                    && !Character.isSpaceChar(ponto)) break;
+            i += Character.charCount(ponto);
+        }
         if (i < seguro.length() && "=+-@".indexOf(seguro.charAt(i)) >= 0) {
             seguro = "'" + seguro;
         }

@@ -1,6 +1,7 @@
 package br.junior.helpdesk;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 
@@ -79,6 +80,47 @@ public final class RelatorioHelpdesk {
                     central.proximosVencimentos(hoje, 2).size());
             return texto.toString();
         }
+    }
+
+    /** Planejamento de prazos sem expor títulos, pessoas ou registros individuais. */
+    public static String markdownPrazos(CentralAtendimento central, LocalDate hoje, int dias) {
+        Objects.requireNonNull(central);
+        var resumo = central.resumoPrazos(hoje, dias);
+        var texto = new StringBuilder("# Planejamento de prazos\n\n")
+                .append("Data de referência: ").append(hoje)
+                .append(" · próximos ").append(dias).append(" dias corridos\n\n")
+                .append("| Prioridade | Vencidos | Hoje | Próximos | Posteriores |\n")
+                .append("|---|---:|---:|---:|---:|\n");
+        for (var prioridade : Chamado.Prioridade.values()) {
+            var prazos = resumo.get(prioridade);
+            texto.append("| ").append(prioridade).append(" | ").append(prazos.vencidos())
+                    .append(" | ").append(prazos.hoje()).append(" | ").append(prazos.proximos())
+                    .append(" | ").append(prazos.posteriores()).append(" |\n");
+        }
+        return texto.toString();
+    }
+
+    /** Relatório agregado de entradas e resoluções pelos eventos do intervalo. */
+    public static String markdownFluxo(CentralAtendimento central, Instant inicio, Instant fim) {
+        Objects.requireNonNull(central);
+        var fluxo = central.resumoFluxo(inicio, fim);
+        return "# Fluxo de chamados\n\n"
+                + "Intervalo inclusivo: " + inicio + " a " + fim + "\n\n"
+                + "| Evento | Quantidade |\n|---|---:|\n"
+                + "| Aberturas | " + fluxo.aberturas() + " |\n"
+                + "| Resoluções | " + fluxo.resolucoes() + " |\n";
+    }
+
+    /** Resumo de estados registrados até a referência, sem campos individuais. */
+    public static String markdownSituacaoEm(CentralAtendimento central, Instant referencia) {
+        Objects.requireNonNull(central);
+        var situacao = central.resumoSituacaoEm(referencia);
+        return "# Situação histórica de chamados\n\n"
+                + "Referência inclusiva: " + referencia + "\n\n"
+                + "| Estado | Quantidade |\n|---|---:|\n"
+                + "| Abertos | " + situacao.abertos() + " |\n"
+                + "| Em atendimento | " + situacao.emAtendimento() + " |\n"
+                + "| Resolvidos | " + situacao.resolvidos() + " |\n";
     }
 
     private static void indicadores(StringBuilder texto, CentralAtendimento.Metricas metricas,

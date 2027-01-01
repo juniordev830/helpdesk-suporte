@@ -31,6 +31,25 @@ class CsvChamadosTest {
     }
 
     @Test
+    void neutralizaPrefixosComBomEEspacosUnicodeSemAlterarTextoOriginal() {
+        for (var prefixo : List.of("\uFEFF", " \uFEFF\t", "\u00A0", "\u202F", "\u2007")) {
+            for (var operador : List.of("=", "+", "-", "@")) {
+                var titulo = prefixo + operador + "ficcao";
+                assertEquals(List.of(List.of("'" + titulo)),
+                        CsvChamados.ler(CsvChamados.escapar(titulo)));
+                assertEquals(List.of(List.of(prefixo + "normal")),
+                        CsvChamados.ler(CsvChamados.escapar(prefixo + "normal")));
+            }
+        }
+        var titulo = "\uFEFF\u00A0=ficcao";
+        var central = centralComTitulo(titulo);
+        assertEquals("'" + titulo, CsvChamados.lerRelatorio(central.exportarCsv()).get(1).get(1));
+        assertEquals("'" + titulo, CsvChamados.lerRelatorio(central.exportarCsv(
+                CentralAtendimento.Filtro.todos(), 0, 1)).get(1).get(1));
+        assertEquals(titulo, central.listar().get(0).chamado().titulo());
+    }
+
+    @Test
     void interpretaQuebraDeLinhaWindowsEUnix() {
         var csv = "a,b\r\nc,d\ne,f\r";
         assertEquals(List.of(List.of("a", "b"), List.of("c", "d"), List.of("e", "f")),

@@ -25,11 +25,11 @@ flowchart TD
             sla("Prazos em dias úteis<br/>PoliticaSla.java")
         end
         subgraph outputs["Exportações Java"]
-            csv("CSV com limites de leitura e exportação<br/>CsvChamados.java")
+            csv("CSV protegido e limites de leitura e exportação<br/>CsvChamados.java")
             markdown("Relatório Markdown · controles visíveis<br/>RelatorioHelpdesk.java")
         end
         subgraph build["Empacotamento separado do runtime"]
-            candidate("ZIP de fontes e SHA-256<br/>scripts/package_candidate.py")
+            candidate("ZIP de fontes e SHA-256 · coleta limitada e revalidação<br/>scripts/package_candidate.py")
         end
         painel -->|"consulta indicadores"| rest
         rest -->|"consulta central de demonstração"| central
@@ -37,7 +37,7 @@ flowchart TD
         java -->|"opera chamados"| central
         central -->|"calcula prazos"| sla
         central -->|"exporta todos ou página filtrada"| csv
-        markdown -->|"lê chamados e métricas"| central
+        markdown -->|"lê chamados, métricas, faixas, fluxo e situação histórica"| central
         central -.->|"fontes e testes"| candidate
         painel -.->|"fontes e lockfile"| candidate
         rest -.->|"fontes da API"| candidate
@@ -73,7 +73,7 @@ A rota de triagem é consultada diretamente por HTTP, não pelo painel. As expor
 - Busca por título e descrição; filtros por status, prioridade, responsável, categoria, etiqueta e vencimento.
 - Paginação limitada a 200 itens e ordenação por prioridade, prazo e identificador.
 - Indicadores de chamados abertos, em atendimento, resolvidos, vencidos, categorias e responsáveis.
-- Exportação CSV com neutralização de fórmulas de planilhas e parser CSV com limites de segurança: 2 milhões de unidades UTF-16 no documento, 10 mil linhas, 100 colunas e 100 mil unidades UTF-16 por campo decodificado, com ou sem aspas. Os mesmos limites se aplicam à exportação, incluindo cabeçalho, aspas, CRLF e prefixo de proteção de fórmulas; use filtros/paginação para reduzir relatórios grandes.
+- Exportação CSV com neutralização de fórmulas de planilhas e parser CSV com limites de segurança: 2 milhões de unidades UTF-16 no documento, 10 mil linhas, 100 colunas e 100 mil unidades UTF-16 por campo decodificado, com ou sem aspas. Os mesmos limites se aplicam à exportação, incluindo cabeçalho, aspas, CRLF e prefixo de proteção de fórmulas; use filtros/paginação para reduzir relatórios grandes. A proteção acrescenta um apóstrofo antes do campo quando o primeiro caractere significativo é =, +, - ou @, inclusive após BOM e espaços Unicode; não modifica o chamado original nem garante a interpretação de todos os leitores de planilha.
 - Relatório Markdown de atendimento com escape de texto não confiável e representação visível de controles de terminal, direcionalidade explícita e separadores Unicode, sem modificar o cadastro original.
 - Testes automatizados de fluxos normais, entradas inválidas, limites, imutabilidade e relatórios.
 
@@ -113,8 +113,11 @@ python3 scripts/test_candidate.py
 ```
 
 O CI constrói a biblioteca e a API, testa o consumidor Java, o painel e o
-contêiner a partir do pacote extraído. O ZIP de fontes rejeita aliases, é criado
-com acesso restrito em POSIX e remove arquivos incompletos após falha. Veja o [guia do candidato](docs/CANDIDATO.md)
+contêiner a partir do pacote extraído. O ZIP de fontes rejeita aliases e fontes
+acima de 2 MiB (limite também aplicado à leitura), revalida a identidade e os
+metadados de cada fonte durante a coleta e novamente antes de iniciar o ZIP.
+Alterações detectadas abortam a coleta; não se trata de snapshot atômico.
+O ZIP é criado com acesso restrito em POSIX e remove arquivos incompletos após falha. Veja o [guia do candidato](docs/CANDIDATO.md)
 para extração, validação, limites e reversão. O pacote não autoriza distribuição
 comercial: os direitos e licenças de redistribuição ainda estão pendentes.
 
@@ -231,6 +234,7 @@ três eventos continuam na auditoria:
 ```text
 Prazo: 2026-01-06
 Pendentes antes de resolver: 1
+Alta, próximos dois dias: 1
 Pendentes após resolver: 0
 Eventos de auditoria: 3
 ```
@@ -303,3 +307,29 @@ Mantido por [João Junior](https://github.com/juniordev830).
 Para consultar apenas contagens, use `RelatorioHelpdesk.markdownResumo(central, hoje)`. Este formato inclui total, situação, vencidos, quantidade de próximos vencimentos (dois dias corridos) e prioridades fixas, sem IDs, títulos, categorias, responsáveis, descrições, notas, etiquetas ou eventos individuais. Não altera chamados. A visão detalhada continua disponível e contém informações que podem ser privadas; mesmo o resumo pode revelar contagens de grupos pequenos. Revise o conteúdo antes de compartilhá-lo.
 
 Os dois relatórios mantêm o monitor da central durante a leitura de seus indicadores e seções para evitar inconsistências com mutações concorrentes da mesma instância. O relatório detalhado também neutraliza a sintaxe explícita de imagens, links e formatação presente nos campos livres. Visualizadores com extensões próprias podem transformar texto de URL em link automaticamente; não se trata de um sanitizador universal de HTML.
+
+### Planejamento de prazos por prioridade
+
+Chame `central.resumoPrazos(hoje, 7)` para obter as quatro prioridades, inclusive as vazias, em um mapa imutável. Cada registro contém contagens disjuntas dos chamados pendentes: vencidos (antes de hoje), hoje, próximos (amanhã até o último dia da janela, inclusive) e posteriores. A janela usa dias corridos, de 0 a 365; zero deixa a faixa próximos vazia. Chamados resolvidos ficam fora. A data classifica os prazos do estado atual, não reconstrói o passado.
+
+`RelatorioHelpdesk.markdownPrazos(central, hoje, 7)` produz uma tabela com as mesmas contagens, sem nomes, IDs, categorias ou notas. Não altera o serviço nem os eventos. Contagens de grupos pequenos ainda podem revelar informação; revise antes de compartilhar.
+
+
+### Fluxo de chamados em um intervalo
+
+`central.resumoFluxo(inicio, fim)`, com limites `Instant` inclusivos, conta eventos de abertura e resolução reais nesse intervalo. Um chamado aberto antes do início pode contribuir apenas para resoluções; notas, atribuições e repetição de uma resolução idempotente não contam. O resultado é imutável, inclusive quando vazio. Intervalos invertidos ou limites nulos são rejeitados.
+
+`RelatorioHelpdesk.markdownFluxo(central, inicio, fim)` apresenta as duas contagens para compartilhamento sem autores, títulos, IDs ou notas. Exemplo local: `examples/PrimeiroChamado.java`. Não reconstrói estoque histórico, não mede produtividade individual e contagens pequenas não garantem anonimato. Nenhum dado é alterado.
+
+### Situação histórica por instante
+
+`central.resumoSituacaoEm(referencia)` retorna contagens de chamados abertos,
+em atendimento e resolvidos conforme os eventos registrados até o instante inclusivo.
+Chamados abertos depois da referência ficam de fora; atribuições e resoluções no
+mesmo instante são interpretadas na ordem de registro. Notas, etiquetas e categorias
+não mudam os estados. A consulta não altera dados e usa apenas o histórico em memória.
+
+`RelatorioHelpdesk.markdownSituacaoEm(central, referencia)` exibe as três contagens
+sem títulos, autores, IDs ou notas. Referências nulas são rejeitadas; um histórico
+vazio retorna zeros. Não é uma previsão, não recupera dados perdidos e não mede
+produtividade individual; contagens pequenas podem revelar informações.

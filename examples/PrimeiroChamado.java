@@ -17,8 +17,14 @@ public class PrimeiroChamado {
         central.atribuir(id, "Ana Exemplo", "Coordenação");
         System.out.println("Prazo: " + central.consultar(id).chamado().prazo());
         System.out.println("Pendentes antes de resolver: " + central.filaAtendimento(hoje).size());
+        System.out.println("Alta, próximos dois dias: " + central.resumoPrazos(hoje, 2)
+                .get(Chamado.Prioridade.ALTA).proximos());
         central.resolver(id, "Ana Exemplo");
         System.out.println("Pendentes após resolver: " + central.filaAtendimento(hoje).size());
         System.out.println("Eventos de auditoria: " + central.auditoria(id).size());
+        var fluxo = central.resumoFluxo(relogio.instant(), relogio.instant());
+        System.out.println("Fluxo: " + fluxo.aberturas() + " abertura, " + fluxo.resolucoes() + " resolução");
+        var situacao = central.resumoSituacaoEm(relogio.instant());
+        System.out.println("Situação registrada: " + situacao.resolvidos() + " resolvido");
     }
 }

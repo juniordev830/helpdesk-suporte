@@ -527,4 +527,82 @@ class CentralAtendimentoTest {
                 () -> new CentralAtendimento(service, Clock.systemUTC(), PoliticaSla.padrao()));
         assertEquals(1, abrir("Primeiro", Chamado.Prioridade.MEDIA).chamado().id());
     }
+    @Test
+    void resumoDeFluxoUsaEventosEIntervaloInclusivoSemMutacao() {
+        var relogio = new RelogioFalhavel();
+        central = new CentralAtendimento(relogio, PoliticaSla.padrao());
+        var id = abrir("TITULO_PRIVADO", Chamado.Prioridade.ALTA).chamado().id();
+        relogio.agora = INSTANTE.plusSeconds(1);
+        central.atribuir(id, "PESSOA_PRIVADA", "AUTOR_PRIVADO");
+        relogio.agora = INSTANTE.plusSeconds(2);
+        central.resolver(id, "AUTOR_PRIVADO");
+        central.resolver(id, "AUTOR_PRIVADO");
+        abrir("OUTRO_TITULO", Chamado.Prioridade.BAIXA);
+        relogio.agora = INSTANTE.plusSeconds(3);
+        central.anotar(id, "AUTOR_PRIVADO", "NOTA_PRIVADA");
+        var antes = central.listar();
+        assertEquals(new CentralAtendimento.Fluxo(2, 1),
+                central.resumoFluxo(INSTANTE, INSTANTE.plusSeconds(2)));
+        assertEquals(new CentralAtendimento.Fluxo(1, 1),
+                central.resumoFluxo(INSTANTE.plusSeconds(2), INSTANTE.plusSeconds(2)));
+        assertEquals(new CentralAtendimento.Fluxo(0, 0),
+                central.resumoFluxo(INSTANTE.plusSeconds(3), INSTANTE.plusSeconds(3)));
+        var texto = RelatorioHelpdesk.markdownFluxo(central, INSTANTE, INSTANTE.plusSeconds(2));
+        assertTrue(texto.contains("| Aberturas | 2 |"));
+        assertTrue(texto.contains("| Resoluções | 1 |"));
+        assertFalse(texto.contains("PRIVADO"));
+        assertFalse(texto.contains("OUTRO_TITULO"));
+        assertEquals(antes, central.listar());
+    }
+
+    @Test
+    void resumoFluxoValidaIntervaloEConsultasVazias() {
+        assertEquals(new CentralAtendimento.Fluxo(0, 0), central.resumoFluxo(INSTANTE, INSTANTE));
+        assertThrows(IllegalArgumentException.class,
+                () -> central.resumoFluxo(INSTANTE, INSTANTE.minusNanos(1)));
+        assertThrows(NullPointerException.class, () -> central.resumoFluxo(null, INSTANTE));
+        assertThrows(NullPointerException.class, () -> central.resumoFluxo(INSTANTE, null));
+    }
+    @Test
+    void resumoHistoricoReconstruiEstadosPorInstanteSemAlterarDados() {
+        var relogio = new RelogioFalhavel();
+        central = new CentralAtendimento(relogio, PoliticaSla.padrao());
+        var id = abrir("TITULO_PRIVADO", Chamado.Prioridade.ALTA).chamado().id();
+        relogio.agora = INSTANTE.plusSeconds(1);
+        central.atribuir(id, "PESSOA_PRIVADA", "AUTOR_PRIVADO");
+        relogio.agora = INSTANTE.plusSeconds(2);
+        central.resolver(id, "AUTOR_PRIVADO");
+        central.resolver(id, "AUTOR_PRIVADO");
+        abrir("OUTRO_TITULO", Chamado.Prioridade.BAIXA);
+        relogio.agora = INSTANTE.plusSeconds(3);
+        central.anotar(id, "AUTOR_PRIVADO", "NOTA_PRIVADA");
+        var antes = central.listar();
+        assertEquals(new CentralAtendimento.Situacao(0, 0, 0),
+                central.resumoSituacaoEm(INSTANTE.minusNanos(1)));
+        assertEquals(new CentralAtendimento.Situacao(1, 0, 0),
+                central.resumoSituacaoEm(INSTANTE));
+        assertEquals(new CentralAtendimento.Situacao(0, 1, 0),
+                central.resumoSituacaoEm(INSTANTE.plusSeconds(1)));
+        assertEquals(new CentralAtendimento.Situacao(1, 0, 1),
+                central.resumoSituacaoEm(INSTANTE.plusSeconds(2)));
+        assertEquals(new CentralAtendimento.Situacao(1, 0, 1),
+                central.resumoSituacaoEm(INSTANTE.plusSeconds(3)));
+        var texto = RelatorioHelpdesk.markdownSituacaoEm(central, INSTANTE.plusSeconds(1));
+        assertTrue(texto.contains("| Em atendimento | 1 |"));
+        assertFalse(texto.contains("PRIVADO"));
+        assertFalse(texto.contains("OUTRO_TITULO"));
+        assertEquals(antes, central.listar());
+    }
+
+    @Test
+    void resumoHistoricoRespeitaOrdemDeEventosNoMesmoInstanteEVazio() {
+        assertEquals(new CentralAtendimento.Situacao(0, 0, 0),
+                central.resumoSituacaoEm(INSTANTE));
+        var id = abrir("Chamado fictício", Chamado.Prioridade.MEDIA).chamado().id();
+        central.atribuir(id, "Pessoa fictícia", "Operador");
+        central.resolver(id, "Operador");
+        assertEquals(new CentralAtendimento.Situacao(0, 0, 1),
+                central.resumoSituacaoEm(INSTANTE));
+        assertThrows(NullPointerException.class, () -> central.resumoSituacaoEm(null));
+    }
 }

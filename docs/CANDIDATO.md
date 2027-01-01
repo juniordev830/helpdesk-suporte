@@ -25,8 +25,13 @@ ordem estável e ZIP sem compressão permitem reconstituir bytes idênticos.
 O ZIP não é assinado digitalmente; confira a origem e o SHA-256 por um
 canal confiável, não só o manifesto interno. O gerador pressupõe uma árvore
 de fontes confiável e estável durante a leitura. Rejeita links simbólicos e
-arquivos com múltiplos hard links, e confere a identidade do descritor
-aberto antes de ler. O ZIP é criado com permissão de no máximo 0600 em
+arquivos com múltiplos hard links. Cada fonte é limitada a 2 MiB,
+inclusive durante a leitura. Compara identidade, número de links,
+tamanho e data de modificação entre caminho e descritor; verifica
+mudanças no modo e nas datas antes e depois da leitura e revalida
+todas as fontes já coletadas antes de criar o destino. No Windows,
+compara data de criação entre APIs quando disponível e ctime dentro
+de cada API. Alterações detectadas cancelam a coleta. O ZIP é criado com permissão de no máximo 0600 em
 POSIX; em outros sistemas, a pasta deve ter controles de acesso adequados.
 Uma falha de escrita remove o candidato incompleto quando a identidade
 ainda corresponde ao arquivo criado, sem alterar uma versão anterior
@@ -36,7 +41,8 @@ ou uma substituição identificada. Não é um snapshot imutável de uma
 O teste cria duas cópias idênticas e uma terceira a partir da extração,
 valida o manifesto, comprova que arquivos locais não listados não entram
 no pacote, recusa sobrescritas e fontes ausentes, simbólicas ou com aliases, verifica
-permissões privadas e limpeza após falha, e compila a
+limite exato e acima de 2 MiB, crescimento durante a leitura, alterações de
+mesmo tamanho e de fonte já lida, permissões privadas e limpeza após falha, e compila a
 biblioteca Java do pacote extraído sem dependências de terceiros. Executa
 `PrimeiroChamado.java` com um JAR da biblioteca e confere as quatro linhas
 de saída da amostra fictícia.

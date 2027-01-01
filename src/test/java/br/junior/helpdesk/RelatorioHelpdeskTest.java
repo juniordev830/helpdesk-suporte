@@ -161,4 +161,40 @@ class RelatorioHelpdeskTest {
         assertThrows(NullPointerException.class, () ->
                 RelatorioHelpdesk.markdown(novaCentral(), null));
     }
+    @Test
+    void planejamentoPorPrioridadeDistinguePrazosSemExporChamados() {
+        var central = novaCentral();
+        central.abrir("PRIVADO1", Chamado.Prioridade.CRITICA, "Descrição", "Categoria", "Autor");
+        central.abrir("PRIVADO2", Chamado.Prioridade.ALTA, "Descrição", "Categoria", "Autor");
+        central.abrir("PRIVADO3", Chamado.Prioridade.MEDIA, "Descrição", "Categoria", "Autor");
+        central.abrir("PRIVADO4", Chamado.Prioridade.BAIXA, "Descrição", "Categoria", "Autor");
+        var resolvido = central.abrir("PRIVADO5", Chamado.Prioridade.ALTA, "Descrição", "Categoria", "Autor");
+        central.atribuir(resolvido.chamado().id(), "PRIVADO6", "Autor");
+        central.resolver(resolvido.chamado().id(), "Autor");
+        var antes = central.listar();
+        var hoje = LocalDate.of(2026, 11, 9);
+        var resumo = central.resumoPrazos(hoje, 2);
+        assertEquals(new CentralAtendimento.Prazos(1, 0, 0, 0), resumo.get(Chamado.Prioridade.CRITICA));
+        assertEquals(new CentralAtendimento.Prazos(0, 1, 0, 0), resumo.get(Chamado.Prioridade.ALTA));
+        assertEquals(new CentralAtendimento.Prazos(0, 0, 1, 0), resumo.get(Chamado.Prioridade.MEDIA));
+        assertEquals(new CentralAtendimento.Prazos(0, 0, 0, 1), resumo.get(Chamado.Prioridade.BAIXA));
+        assertThrows(UnsupportedOperationException.class, resumo::clear);
+        var texto = RelatorioHelpdesk.markdownPrazos(central, hoje, 2);
+        assertTrue(texto.contains("| ALTA | 0 | 1 | 0 | 0 |"));
+        assertFalse(texto.contains("PRIVADO"));
+        assertEquals(antes, central.listar());
+    }
+
+    @Test
+    void planejamentoAceitaJanelaZeroERejeitaJanelaInvalida() {
+        var central = novaCentral();
+        central.abrir("Fictício", Chamado.Prioridade.ALTA, "Descrição", "Categoria", "Autor");
+        var hoje = LocalDate.of(2026, 11, 6);
+        assertEquals(new CentralAtendimento.Prazos(0, 0, 0, 1),
+                central.resumoPrazos(hoje, 0).get(Chamado.Prioridade.ALTA));
+        assertEquals(4, novaCentral().resumoPrazos(hoje, 0).size());
+        assertThrows(IllegalArgumentException.class, () -> central.resumoPrazos(hoje, -1));
+        assertThrows(IllegalArgumentException.class, () -> central.resumoPrazos(hoje, 366));
+        assertThrows(NullPointerException.class, () -> central.resumoPrazos(null, 2));
+    }
 }
